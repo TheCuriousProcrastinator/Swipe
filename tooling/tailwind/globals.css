@@ -4,10 +4,10 @@
 
 @layer base {
   :root {
-    --background: 0 0% 100%;
+    --background: 40 15% 97%;
     --foreground: 222.2 84% 4.9%;
 
-    --panel: 210 40% 96.1%;
+    --panel: 40 10% 95%;
 
     --card: 0 0% 100%;
     --card-foreground: 222.2 84% 4.9%;
@@ -30,7 +30,7 @@
     --destructive: 357.2 100% 45.3%;
     --destructive-foreground: 210 40% 98%;
 
-    --border: 214.3 31.8% 91.4%;
+    --border: 40 6% 89%;
     --input: 214.3 31.8% 91.4%;
     --ring: 215 20.2% 65.1%;
 
@@ -38,12 +38,12 @@
   }
 
   .dark {
-    --background: 0 0% 1.2%;
+    --background: 0 0% 7%;
     --foreground: 0 0% 96%;
 
-    --panel: 0 0% 3.9%;
+    --panel: 0 0% 8%;
 
-    --card: 0 0% 7%;
+    --card: 0 0% 10%;
     --card-foreground: 0 0% 96%;
 
     --popover: 0 0% 8.5%;

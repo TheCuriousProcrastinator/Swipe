@@ -38,7 +38,7 @@ function StyledBookmarkCard({
   return (
     <Slot
       className={cn(
-        "mb-4 border border-border bg-card hover:shadow-lg hover:transition-shadow",
+        "mb-5 rounded-xl border border-border/50 bg-card transition-shadow duration-200 hover:shadow-sm",
         className,
       )}
       {...props}
@@ -240,8 +240,8 @@ export default function BookmarksGrid({
       {bookmarkLayoutSwitch(layout, {
         masonry: (
           <Masonry
-            className="-ml-4 flex w-auto"
-            columnClassName="pl-4 [container-type:inline-size]"
+            className="-ml-5 flex w-auto"
+            columnClassName="pl-5 [container-type:inline-size]"
             breakpointCols={breakpointConfig}
           >
             {children}

@@ -26,14 +26,14 @@ export default function SidebarLayout({
       <div className="flex min-h-[calc(100vh-64px)] w-full flex-col sm:h-[calc(100dvh-64px)] sm:flex-row sm:overflow-hidden">
         <ValidAccountCheck />
         <div className="hidden flex-none sm:flex">{sidebar}</div>
-        <main className="flex-1 bg-panel sm:mb-2 sm:me-2 sm:min-h-0 sm:overflow-y-auto sm:rounded-xl sm:border">
+        <main className="flex-1 bg-background sm:min-h-0 sm:overflow-y-auto">
           {serverConfig.demoMode && <DemoModeBanner />}
           <div className="block w-full sm:hidden">
             {mobileSidebar}
             <Separator />
           </div>
           {modal}
-          <div className="min-h-30 container p-4">
+          <div className="min-h-30 w-full px-4 py-5 sm:px-6 xl:px-8">
             <ErrorBoundary fallback={<ErrorFallback />}>
               <Suspense fallback={<LoadingSpinner />}>{children}</Suspense>
             </ErrorBoundary>
