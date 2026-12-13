@@ -30,6 +30,7 @@ export const zClientConfigSchema = z.object({
   }),
   search: z.object({
     semanticSearchEnabled: z.boolean(),
+    swipeLocalSemanticEnabled: z.boolean().optional(),
     warmOnFocus: z.boolean(),
   }),
   stripe: z.object({

@@ -19,6 +19,47 @@ async function seed(ctx: CustomTestContext, complete = true) {
   return ctx.apiCallers[0].swipeIntelligence;
 }
 describe("Swipe intelligence details", () => {
+  test<CustomTestContext>("explicit requests are owner scoped and idempotent while automatic is off", async (ctx) => {
+    const api=await seed(ctx,false);
+    await expect(ctx.apiCallers[1].swipeIntelligence.requestAnalysis(input)).rejects.toMatchObject({code:"NOT_FOUND"});
+    await expect(ctx.unauthedAPICaller.swipeIntelligence.requestAnalysis(input)).rejects.toMatchObject({code:"UNAUTHORIZED"});
+    await api.requestAnalysis(input); const first=await api.get(input);
+    expect(first.analysis).toMatchObject({status:"pending",manualRequested:true});
+    await api.requestAnalysis(input);expect(await api.get(input)).toEqual(first);
+    expect((await api.queueSettings()).enabled).toBe(false);
+    await ctx.db.update(swipeImageIntelligence).set({status:"running"}).where(eq(swipeImageIntelligence.bookmarkId,input.bookmarkId));
+    await expect(api.requestAnalysis(input)).rejects.toMatchObject({code:"CONFLICT"});
+    await ctx.db.update(swipeImageIntelligence).set({status:"uncertain",manualRequested:false}).where(eq(swipeImageIntelligence.bookmarkId,input.bookmarkId));
+    await expect(api.requestAnalysis(input)).rejects.toMatchObject({code:"BAD_REQUEST"});
+    await api.requestAnalysis({...input,retryUncertain:true});expect((await api.get(input)).analysis?.status).toBe("pending");
+    await ctx.db.update(bookmarks).set({archived:true}).where(eq(bookmarks.id,input.bookmarkId));
+    await expect(api.requestAnalysis(input)).rejects.toMatchObject({code:"NOT_FOUND"});
+  });
+  test<CustomTestContext>("does not overwrite successful metadata or accept stale revisions", async (ctx) => {
+    const api=await seed(ctx);
+    await expect(api.requestAnalysis(input)).rejects.toMatchObject({code:"CONFLICT"});
+    await expect(api.requestAnalysis({...input,assetId:"other"})).rejects.toMatchObject({code:"NOT_FOUND"});
+    expect((await api.get(input)).analysis?.result).toEqual(result);
+  });
+  test<CustomTestContext>("automatic analysis is opt-in and owner scoped", async (ctx) => {
+    const api = await seed(ctx);
+    expect(await api.queueSettings()).toEqual({ enabled:false,total:1,waiting:0,running:0,analyzed:1,needsAttention:0 });
+    expect(await ctx.apiCallers[1].swipeIntelligence.queueSettings()).toMatchObject({enabled:false,total:0});
+    await api.setAutomatic({enabled:true});
+    expect((await api.queueSettings()).enabled).toBe(true);
+    expect((await ctx.apiCallers[1].swipeIntelligence.queueSettings()).enabled).toBe(false);
+    await api.setAutomatic({enabled:false});
+    expect((await api.queueSettings()).enabled).toBe(false);
+    expect((await api.get(input)).analysis?.result).toEqual(result);
+    await expect(ctx.unauthedAPICaller.swipeIntelligence.setAutomatic({enabled:true})).rejects.toMatchObject({code:"UNAUTHORIZED"});
+  });
+  test<CustomTestContext>("queue counts exclude archived images and stale analysis", async (ctx) => {
+    const api = await seed(ctx);
+    await ctx.db.update(bookmarkAssets).set({assetId:"replacement"}).where(eq(bookmarkAssets.id,input.bookmarkId));
+    expect(await api.queueSettings()).toMatchObject({total:1,waiting:1,analyzed:0});
+    await ctx.db.update(bookmarks).set({archived:true}).where(eq(bookmarks.id,input.bookmarkId));
+    expect(await api.queueSettings()).toMatchObject({total:0,waiting:0});
+  });
   test<CustomTestContext>("returns the current asset's analysis and palette", async (ctx)=> {
     const api=await seed(ctx); const data=await api.get(input);
     expect(data.analysis?.result).toEqual(result); expect(data.palette).toEqual([{hex:"#123456",proportion:1}]);

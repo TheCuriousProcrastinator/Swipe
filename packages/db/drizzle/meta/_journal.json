@@ -708,6 +708,20 @@
       "when": 1797190156444,
       "tag": "0100_swipe_image_intelligence",
       "breakpoints": true
+    },
+    {
+      "idx": 101,
+      "version": "6",
+      "when": 1797190156445,
+      "tag": "0101_swipe_image_auto_setting",
+      "breakpoints": true
+    },
+    {
+      "idx": 102,
+      "version": "6",
+      "when": 1797190156446,
+      "tag": "0102_swipe_manual_image_request",
+      "breakpoints": true
     }
   ]
 }

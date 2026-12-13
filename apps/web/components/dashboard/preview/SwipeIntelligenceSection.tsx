@@ -23,6 +23,10 @@ export function SwipeIntelligenceSection({ bookmark, assetId }: { bookmark: ZBoo
     onSuccess:()=>{setDraft(null);void query.refetch();},
     onError:()=>{toast({title:"Could not save keywords. Refresh and try again.",variant:"destructive"});void query.refetch();},
   }));
+  const request=useMutation(api.swipeIntelligence.requestAnalysis.mutationOptions({
+    onSuccess:()=>{toast({title:"Image queued for analysis"});void query.refetch();},
+    onError:()=>{toast({title:"Could not queue image. Refresh and try again.",variant:"destructive"});void query.refetch();},
+  }));
   const promote=useUpdateBookmarkTags({
     onSuccess:()=>toast({title:"Tag added"}),
     onError:()=>toast({title:"Could not add tag",variant:"destructive"}),
@@ -83,6 +87,12 @@ export function SwipeIntelligenceSection({ bookmark, assetId }: { bookmark: ZBoo
           {result.creative_insight&&<div className="space-y-1.5"><SidebarSectionHeading>Creative insight</SidebarSectionHeading><p className="break-words leading-relaxed">{result.creative_insight}</p></div>}
           {result.visible_text&&<details className="rounded-md border px-2.5 py-2"><summary className="cursor-pointer text-xs font-medium text-muted-foreground">Recognized text</summary><p className="mt-2 whitespace-pre-wrap break-words text-xs leading-relaxed">{result.visible_text}</p></details>}
         </> : <p className="text-xs text-muted-foreground">{ai?.status==="running"?"Analysis in progress.":ai?.status==="pending"?"Queued for analysis.":ai?.status==="failure"||ai?.status==="uncertain"?"Analysis requires retry.":"Not analyzed yet."}</p>}
+          {!result && !bookmark.archived && ai?.status!=="running" && !ai?.manualRequested && <Button type="button" variant="outline" size="sm" disabled={request.isPending} onClick={()=>{
+            const uncertain=ai?.status==="uncertain";
+            if(uncertain&&!window.confirm("The previous request may have completed at the provider. Retry this image and potentially use additional allowance?"))return;
+            request.mutate({...input,retryUncertain:uncertain});
+          }}>{ai?.status==="failure"||ai?.status==="uncertain"?"Retry analysis":"Analyze image"}</Button>}
+          {!result && ai?.manualRequested && ai.status==="pending" && <p className="text-xs text-muted-foreground">Requested manually. Waiting for the host scheduler and safety checks.</p>}
           </div>
         </details>
       </>}

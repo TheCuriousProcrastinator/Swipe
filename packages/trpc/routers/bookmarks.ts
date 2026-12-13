@@ -78,6 +78,7 @@ import {
 import { RuleEngine } from "../lib/ruleEngine";
 import { getBookmarkIdsFromMatcher } from "../lib/search";
 import { reciprocalRankFusion } from "../lib/searchRanking";
+import { localImageSearch } from "../lib/swipeSemantic";
 import { Asset } from "../models/assets";
 import { BareBookmark, Bookmark } from "../models/bookmarks";
 import { WebhooksService } from "../models/webhooks.service";
@@ -1004,6 +1005,7 @@ export const bookmarksAppRouter = router({
       z.object({
         bookmarks: z.array(zBookmarkSchema),
         nextCursor: zSearchBookmarksCursor.nullable(),
+        semanticDegraded: z.boolean().optional(),
       }),
     )
     .query(async ({ input, ctx }) => {
@@ -1014,11 +1016,13 @@ export const bookmarksAppRouter = router({
       const limit = input.limit ?? DEFAULT_NUM_BOOKMARKS_PER_PAGE;
       const sortOrder = input.sortOrder || "relevance";
       const parsedQuery = parseSearchQuery(input.text);
+      const localSemantic = serverConfig.experimentalFeatures.swipeLocalSemantic;
+      let semanticDegraded = false;
 
       if (
         input.searchMode !== "fts" &&
         (!serverConfig.experimentalFeatures.semanticSearch ||
-          !serverConfig.embedding.enableAutoIndexing)
+          (!localSemantic && !serverConfig.embedding.enableAutoIndexing))
       ) {
         throw new TRPCError({
           code: "BAD_REQUEST",
@@ -1091,6 +1095,30 @@ export const bookmarksAppRouter = router({
 
       if (input.searchMode === "fts") {
         ({ hits, hasMore, resultCount } = await fullTextPage());
+      } else if (localSemantic) {
+        if (sortOrder !== "relevance") throw new TRPCError({ code: "BAD_REQUEST", message: "Semantic and hybrid search require relevance sorting" });
+        if (!parsedQuery.text.trim()) {
+          ({ hits, hasMore, resultCount } = await fullTextPage());
+        } else {
+          try {
+            const semantic = await localImageSearch(ctx, parsedQuery.text, parsedQuery.matcher, input.searchMode === "semantic" ? offset + limit + 1 : HYBRID_CANDIDATES_PER_SOURCE);
+            if (input.searchMode === "semantic") {
+              hits = semantic.hits.slice(offset, offset+limit);
+              hasMore = semantic.hits.length > offset+limit;
+              resultCount = semantic.hits.length;
+            } else {
+              const keyword = await fullTextSearch(HYBRID_CANDIDATES_PER_SOURCE);
+              const fused = reciprocalRankFusion([[...keyword.hits].sort((a,b)=>(b.score??0)-(a.score??0)),semantic.hits]);
+              hits = fused.slice(offset,offset+limit);
+              hasMore = fused.length > offset+limit;
+              resultCount = fused.length;
+            }
+          } catch {
+            if (input.searchMode === "semantic") throw new TRPCError({code:"SERVICE_UNAVAILABLE",message:"Local semantic search unavailable; try Keyword or Hybrid."});
+            semanticDegraded = true;
+            ({ hits, hasMore, resultCount } = await degradeToFullTextSearch());
+          }
+        }
       } else {
         // A query made up entirely of qualifiers (e.g. `is:fav`) has nothing to
         // embed, so it can only be served by full-text search.
@@ -1195,7 +1223,7 @@ export const bookmarksAppRouter = router({
       });
 
       if (hits.length == 0) {
-        return { bookmarks: [], nextCursor: null };
+        return { bookmarks: [], nextCursor: null, semanticDegraded };
       }
       const idToRank = hits.reduce<Record<string, number>>((acc, r) => {
         acc[r.id] = r.score;
@@ -1222,6 +1250,7 @@ export const bookmarksAppRouter = router({
 
       return {
         bookmarks: results.map((b) => b.asZBookmark()),
+        semanticDegraded,
         nextCursor: hasMore
           ? {
               ver: 1 as const,

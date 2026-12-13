@@ -39,11 +39,11 @@ export function hasPendingSearch() {
   return pendingSearch !== null;
 }
 
-function parseSearchMode(value: string | null): ZBookmarkSearchMode {
-  if (value === "semantic" || value === "hybrid") {
+function parseSearchMode(value: string | null, fallback: ZBookmarkSearchMode = DEFAULT_SEARCH_MODE): ZBookmarkSearchMode {
+  if (value === "fts" || value === "semantic" || value === "hybrid") {
     return value;
   }
-  return DEFAULT_SEARCH_MODE;
+  return fallback;
 }
 
 function buildSearchHref(query: string, mode: ZBookmarkSearchMode) {
@@ -51,18 +51,16 @@ function buildSearchHref(query: string, mode: ZBookmarkSearchMode) {
   if (query) {
     params.set("q", query);
   }
-  if (mode !== DEFAULT_SEARCH_MODE) {
-    params.set("mode", mode);
-  }
+  params.set("mode", mode);
   const queryString = params.toString();
   return `/dashboard/search${queryString ? `?${queryString}` : ""}`;
 }
 
 export function useBookmarkSearchState() {
-  const { semanticSearchEnabled } = useClientConfig().search;
+  const { semanticSearchEnabled, swipeLocalSemanticEnabled } = useClientConfig().search;
   const searchParams = useSearchParams();
   const searchQuery = searchParams.get("q") ?? "";
-  const searchMode = parseSearchMode(searchParams.get("mode"));
+  const searchMode = parseSearchMode(searchParams.get("mode"), swipeLocalSemanticEnabled ? "hybrid" : "fts");
   const pathname = usePathname();
   const lastSearch = useRef({ searchQuery, searchMode });
 

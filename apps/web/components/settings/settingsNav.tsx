@@ -64,15 +64,11 @@ export function settingsNavGroups(t: TFunction): SectionNavGroup[] {
           icon: <BookOpen className="size-4" />,
           path: "/settings/reading",
         },
-        ...(serverConfig.inference.isConfigured
-          ? [
-              {
-                name: t("settings.ai.ai_settings"),
-                icon: <Sparkles className="size-4" />,
-                path: "/settings/ai",
-              },
-            ]
-          : []),
+        {
+          name: "Intelligence",
+          icon: <Sparkles className="size-4" />,
+          path: "/settings/ai",
+        },
       ],
     },
     {
@@ -131,7 +127,6 @@ export function settingsNavGroups(t: TFunction): SectionNavGroup[] {
       ],
     },
   ];
-  // A group can be empty when the server has a feature off, such as AI
-  // settings without inference configured.
+  // Keep empty groups out of both desktop and mobile navigation.
   return groups.filter((group) => group.items.length > 0);
 }

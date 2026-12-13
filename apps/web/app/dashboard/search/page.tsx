@@ -52,6 +52,7 @@ function SearchComp() {
         </h1>
 
         <SearchFilters />
+        {!loading && data?.pages.some(page => page.semanticDegraded) && <p role="status" className="text-xs text-muted-foreground">Local semantic search temporarily unavailable. Showing keyword results.</p>}
 
         <p
           role="status"

@@ -84,6 +84,7 @@ const allEnv = z.object({
   CHAT_ENABLED: stringBool("false"),
   CHAT_MODEL: z.string().optional(),
   SEMANTIC_SEARCH_ENABLED: stringBool("true"),
+  SWIPE_LOCAL_SEMANTIC: stringBool("false"),
   INFERENCE_JOB_TIMEOUT_SEC: z.coerce.number().default(30),
   INFERENCE_FETCH_TIMEOUT_SEC: z.coerce.number().default(300),
   INFERENCE_TEXT_MODEL: z.string().default("gpt-6-luna"),
@@ -465,6 +466,7 @@ const serverConfigSchema = allEnv.transform((val, ctx) => {
     },
     experimentalFeatures: {
       semanticSearch: val.SEMANTIC_SEARCH_ENABLED,
+      swipeLocalSemantic: val.SWIPE_LOCAL_SEMANTIC,
     },
     embedding: {
       isConfigured:
@@ -755,8 +757,9 @@ export const clientConfig = {
   search: {
     semanticSearchEnabled:
       serverConfig.experimentalFeatures.semanticSearch &&
-      serverConfig.embedding.enableAutoIndexing &&
-      serverConfig.embedding.isConfigured,
+      (serverConfig.experimentalFeatures.swipeLocalSemantic || (serverConfig.embedding.enableAutoIndexing &&
+      serverConfig.embedding.isConfigured)),
+    swipeLocalSemanticEnabled: serverConfig.experimentalFeatures.semanticSearch && serverConfig.experimentalFeatures.swipeLocalSemantic,
     warmOnFocus: serverConfig.search.warmOnFocus,
   },
   stripe: {

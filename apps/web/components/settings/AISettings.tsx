@@ -931,18 +931,89 @@ export function PromptDemo() {
   );
 }
 
-export default function AISettings() {
-  const { t } = useTranslation();
+function SwipeImageSettings() {
+  const api = useTRPC();
+  const state = useQuery(api.swipeIntelligence.queueSettings.queryOptions(undefined, { refetchInterval: 5000 }));
+  const change = useMutation(api.swipeIntelligence.setAutomatic.mutationOptions({
+    onSuccess: async () => { await state.refetch(); },
+    onError: () => { toast({ title: "Could not save image intelligence setting", variant: "destructive" }); void state.refetch(); },
+  }));
+  const data = state.data;
+  const ready = !state.isPending && !state.isError && data != null;
+  const percent = data && data.total > 0 ? Math.round(100 * data.analyzed / data.total) : 0;
   return (
-    <SettingsPage
-      title={t("settings.ai.ai_settings")}
-      description={t("settings.ai.page_description")}
-    >
-      <AIPreferences />
-      <TagStyleSelector />
-      <CuratedTagsSelector />
-      <TaggingRules />
-      <PromptDemo />
+    <>
+      <SettingsSection title="Automatic analysis" description="Discover more in the images you save.">
+        {ready && data ? <SettingsRows>
+          <SettingsRow inline label={<FieldLabel htmlFor="swipe-image-auto">Automatically analyze images</FieldLabel>}
+            description="Allow automatic image analysis when the host scheduler and safety checks permit it.">
+            <Switch id="swipe-image-auto" checked={data.enabled} disabled={change.isPending} onCheckedChange={enabled => change.mutate({ enabled })} />
+          </SettingsRow>
+          <div className="space-y-2">
+            <p className="text-sm font-medium">Content types</p>
+            <div className="flex items-center justify-between gap-3 text-sm"><span>Images</span><span className="text-muted-foreground">Supported</span></div>
+          </div>
+        </SettingsRows> : state.isPending ? <p className="text-sm text-muted-foreground">Loading intelligence…</p> : (
+          <div className="text-sm text-muted-foreground">Intelligence status unavailable. <button type="button" className="underline" onClick={() => void state.refetch()}>Refresh</button></div>
+        )}
+      </SettingsSection>
+      <SettingsSection title="Library analysis" description="Active images in your library. Archived images are excluded.">
+        {ready && data ? <div className="space-y-4">
+          <div className="flex flex-wrap items-baseline justify-between gap-2" aria-live="polite">
+            <p className="text-2xl font-semibold tabular-nums">{data.analyzed} <span className="text-sm font-normal text-muted-foreground">of {data.total} analyzed</span></p>
+            {data.total > 0 && <span className="text-sm tabular-nums text-muted-foreground">{percent}%</span>}
+          </div>
+          {data.total > 0 && <progress className="block h-2 w-full overflow-hidden rounded-full accent-foreground" aria-label="Library analysis progress" value={data.analyzed} max={data.total} />}
+          <div className="grid grid-cols-3 gap-2 sm:gap-4" aria-label="Image analysis queue">
+            {[["Waiting",data.waiting],["Processing",data.running],["Needs attention",data.needsAttention]].map(([label,count]) => (
+              <div key={label} className="min-w-0 rounded-md border p-2.5 sm:p-3"><p className="text-xl font-semibold tabular-nums">{count}</p><p className="break-words text-xs text-muted-foreground">{label}</p></div>
+            ))}
+          </div>
+          <div className="space-y-1 text-sm text-muted-foreground">
+            <p>{data.enabled ? "Automatic analysis allowed. Host safeguards may defer processing." : "Automatic analysis paused. Explicit image requests and requests already dispatched may finish."}</p>
+            <p>{data.total === 0 ? "No active images yet." : data.analyzed === data.total ? "Your image library is up to date." : data.needsAttention > 0 ? "Some images need attention. Failed or uncertain requests are never automatically retried." : data.running > 0 ? "Analysis in progress." : "Waiting images are processed when requested or when automatic analysis is enabled, subject to host safeguards."}</p>
+          </div>
+        </div> : <p className="text-sm text-muted-foreground">{state.isPending ? "Loading queue…" : "Queue status unavailable."}</p>}
+      </SettingsSection>
+      <SettingsSection title="AI provider and allowance" description="Swipe uses the existing Hermes subscription connection.">
+        <SettingsRows>
+          <SettingsRow label="Provider" inline><span className="text-sm">Hermes (OpenAI Codex)</span></SettingsRow>
+          <SettingsRow label="Model" inline><span className="text-sm">GPT-6.2 Sol</span></SettingsRow>
+          <SettingsRow label="Weekly allowance guard" inline><span className="text-sm tabular-nums">Above 91% remaining</span></SettingsRow>
+          <SettingsRow label="Session allowance guard" inline><span className="text-sm tabular-nums">Above 15% remaining</span></SettingsRow>
+        </SettingsRows>
+        <p className="text-xs leading-relaxed text-muted-foreground">These are shared-account dispatch thresholds, not live usage or Swipe-only consumption. Backups take priority, and low or unknown allowance blocks dispatch. Request or retry an individual image from its Intelligence section.</p>
+      </SettingsSection>
+      <SettingsSection title="Privacy">
+        <p className="text-sm leading-relaxed text-muted-foreground">Swipe sends only resized images and a fixed analysis prompt to its image intelligence provider. Your personal tags and notes are not sent or changed by image intelligence. Color extraction runs locally, even when analysis is paused.</p>
+      </SettingsSection>
+    </>
+  );
+}
+
+export default function AISettings() {
+  const [advancedLoaded, setAdvancedLoaded] = React.useState(false);
+  const [previewLoaded, setPreviewLoaded] = React.useState(false);
+  return (
+    <SettingsPage title="Intelligence" description="Discover more in your creative library.">
+      <SwipeImageSettings />
+      <details className="group rounded-xl border bg-card p-4 sm:p-5" onToggle={event => { if (event.currentTarget.open) setAdvancedLoaded(true); }}>
+        <summary className="cursor-pointer list-none rounded-sm outline-none focus-visible:ring-2 focus-visible:ring-ring [&::-webkit-details-marker]:hidden">
+          <span className="flex items-center justify-between gap-3 text-sm font-medium">Advanced settings <span aria-hidden="true" className="text-muted-foreground transition-transform group-open:rotate-90">›</span></span>
+          <span className="mt-1 block text-xs text-muted-foreground">Legacy AI preferences, tagging rules and prompt previews.</span>
+        </summary>
+        {advancedLoaded && <div className="mt-5 space-y-5">
+          <p className="text-sm text-muted-foreground">These settings apply to the original inference system when configured, not Swipe image intelligence. Swipe AI keywords remain separate from personal tags.</p>
+          <AIPreferences />
+          <TagStyleSelector />
+          <CuratedTagsSelector />
+          <TaggingRules />
+          <details className="rounded-md border p-3" onToggle={event => { if (event.currentTarget.open) setPreviewLoaded(true); }}>
+            <summary className="cursor-pointer text-sm font-medium">Legacy prompt preview</summary>
+            {previewLoaded && <div className="mt-3"><PromptDemo /></div>}
+          </details>
+        </div>}
+      </details>
     </SettingsPage>
   );
 }

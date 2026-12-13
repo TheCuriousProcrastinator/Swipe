@@ -306,6 +306,20 @@ RUN touch /etc/s6-overlay/s6-rc.d/user/contents.d/init-db-migration \
 
 HEALTHCHECK --interval=30s --timeout=10s --start-period=5s --retries=3 CMD wget --no-verbose --tries=1 --spider "http://127.0.0.1:${PORT:-3000}/api/health" || exit 1
 
+# Swipe local semantic discovery, opt-in ARM64 AIO target only.
+FROM python@sha256:44cf1793efa7c7a476bb0f2cff81443f4a072c90c1cb127e2924933daa3e8c64 AS swipe_semantic_python
+ARG TARGETARCH
+RUN test "$TARGETARCH" = arm64 && python -m pip install --no-cache-dir --only-binary=:all: numpy==2.2.6 onnxruntime==1.22.1 tokenizers==0.21.4 coloredlogs==15.0.1 flatbuffers==26.12.11 packaging==26.4 protobuf==7.37.0 sympy==1.14.0 huggingface-hub==0.36.2 humanfriendly==10.1 mpmath==1.3.0 filelock==4.5.3 fsspec==2026.9.0 hf-xet==1.8.2 pyyaml==6.0.4 requests==2.34.2 tqdm==4.70.1 typing-extensions==4.16.0 charset-normalizer==3.5.3 idna==3.22 urllib3==2.8.0 certifi==2026.11.20
+FROM aio AS swipe_semantic
+COPY --from=swipe_semantic_python /usr/local /opt/swipe-semantic/python
+RUN mkdir -p /opt/swipe-semantic && \
+    curl -fsSL --retry 2 --max-time 180 https://huggingface.co/sentence-transformers/all-MiniLM-L6-v2/resolve/5641a7880f40ebf4035d05e60c5f9b7a9c272c84/onnx/model_qint8_arm64.onnx -o /opt/swipe-semantic/model.onnx && \
+    echo '4278337fd0ff3c68bfb6291042cad8ab363e1d9fbc43dcb499fe91c871902474  /opt/swipe-semantic/model.onnx' | sha256sum -c - && \
+    curl -fsSL --retry 2 --max-time 60 https://huggingface.co/sentence-transformers/all-MiniLM-L6-v2/resolve/5641a7880f40ebf4035d05e60c5f9b7a9c272c84/tokenizer.json -o /opt/swipe-semantic/tokenizer.json
+COPY --chmod=0644 docker/swipe-semantic/embed.py /opt/swipe-semantic/embed.py
+RUN chmod 0755 /opt/swipe-semantic && chmod 0644 /opt/swipe-semantic/model.onnx /opt/swipe-semantic/tokenizer.json
+ENV SWIPE_LOCAL_SEMANTIC=true
+
 ################# The web container ##############
 
 FROM aio_builder AS web

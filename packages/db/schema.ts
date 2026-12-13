@@ -104,6 +104,9 @@ export const users = sqliteTable("user", {
     enum: ["serif", "sans", "mono"],
   }),
 
+  // Swipe cloud image analysis requires an explicit owner opt-in.
+  swipeAutoImageAnalysis: integer("swipeAutoImageAnalysis", { mode: "boolean" }).notNull().default(false),
+
   // AI Settings (nullable = opt-in, null means use server default)
   autoTaggingEnabled: integer("autoTaggingEnabled", { mode: "boolean" }),
   autoSummarizationEnabled: integer("autoSummarizationEnabled", {
@@ -525,6 +528,7 @@ export const swipeImageIntelligence = sqliteTable("swipeImageIntelligence", {
   promptVersion: integer("promptVersion").notNull(),
   status: text("status", {enum:["pending","running","success","failure","uncertain"]}).notNull(),
   requestId: text("requestId"),
+  manualRequested: integer("manualRequested", {mode:"boolean"}).notNull().default(false),
   result: text("result", {mode:"json"}).$type<{description:string;keywords:string[];creative_insight:string;visible_text:string}>(),
   error: text("error"),
   updatedAt: integer("updatedAt", {mode:"timestamp_ms"}).notNull(),

@@ -7,7 +7,7 @@ import {db} from '@karakeep/db';
 import {bookmarks,bookmarkAssets,swipeImageIntelligence,swipeImagePalettes} from '@karakeep/db/schema';
 import {PALETTE_VERSION} from '@karakeep/shared/swipe/palette';
 import {saveImagePalette} from '../workers/assetPreprocessing/imagePalette';
-import {libraryInventory} from '../workers/swipe/libraryInventory';
+import {libraryInventory,automaticRequestAllowed} from '../workers/swipe/libraryInventory';
 import {and,eq} from 'drizzle-orm';
 import {parseIntelligence} from '@karakeep/shared/swipe/intelligence';
 import {runIndex} from '../workers/searchWorker';
@@ -23,6 +23,7 @@ async function main(){
   switch(cmd){
     case 'status':result=intelligenceStatus();break;
     case 'inventory':result=libraryInventory();break;
+    case 'automatic-allowed':result=automaticRequestAllowed(arg);break;
     case 'palette-one': {
       if (!arg) throw new Error('Bookmark ID required');
       const row=db.select({userId:bookmarks.userId,assetId:bookmarkAssets.assetId}).from(bookmarks)
@@ -63,7 +64,7 @@ async function main(){
       result=finishImage(arg,outcome,await stdinJson());break;
     }
     case 'claim':{
-      const job=claimImage();
+      const job=claimImage(arg==='automatic');
       if(!job){result=null;break;}
       try{
         const {asset}=await readAsset({userId:job.userId,assetId:job.assetId});
