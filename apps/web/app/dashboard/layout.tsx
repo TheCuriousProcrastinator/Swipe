@@ -14,7 +14,8 @@ import {
   Archive,
   ClipboardList,
   Highlighter,
-  Home,
+  Heart,
+  LayoutGrid,
   Search,
   Sparkles,
   Tag,
@@ -61,8 +62,8 @@ export default async function Dashboard({
   const items = (t: TFunction) =>
     [
       {
-        name: t("common.home"),
-        icon: <Home size={18} />,
+        name: t("swipe.all_elements", { defaultValue: "All elements" }),
+        icon: <LayoutGrid size={18} />,
         path: "/dashboard/bookmarks",
       },
       PluginManager.isRegistered(PluginType.Search)
@@ -74,6 +75,11 @@ export default async function Dashboard({
             },
           ]
         : [],
+      {
+        name: t("lists.favourites"),
+        icon: <Heart size={18} />,
+        path: "/dashboard/favourites",
+      },
       {
         name: t("common.tags"),
         icon: <Tag size={18} />,

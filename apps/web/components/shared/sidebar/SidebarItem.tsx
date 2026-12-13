@@ -44,8 +44,8 @@ export default function SidebarItem({
   return (
     <li
       className={cn(
-        "relative flex justify-between rounded-lg text-sm transition-colors hover:bg-accent",
-        isActive ? "bg-accent/50 text-foreground" : "text-muted-foreground",
+        "relative flex justify-between rounded-lg text-sm transition-colors hover:bg-foreground/[0.04]",
+        isActive ? "bg-foreground/[0.07] font-medium text-foreground" : "text-muted-foreground",
         dropHighlight && "bg-accent ring-2 ring-primary",
         className,
       )}
@@ -59,6 +59,7 @@ export default function SidebarItem({
         {collapseButton}
         <Link
           href={path}
+          aria-current={isActive ? "page" : undefined}
           className={cn(
             "flex min-w-0 flex-1 items-center gap-x-2 rounded-[inherit] px-3 py-2",
             linkClassName,

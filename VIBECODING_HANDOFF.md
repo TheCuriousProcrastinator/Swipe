@@ -6,11 +6,16 @@ Cosmos-inspired creative swipe file based on Karakeep.
 - Repository: TheCuriousProcrastinator/Swipe
 - Branch: swipe/cosmos
 - Upstream baseline: v0.36.0 / 99bd9915
-- Iteration: gallery-r01
-- Docker image: swipe-local:0.36.0-gallery-r01
+- Iteration: navigation-r02
+- Docker image: swipe-local:0.36.0-navigation-r02
 - Development and deployment: local Mac server
 
 ## Implemented
+- Swipe wordmark and initial browser branding.
+- Narrower sidebar and cleaner navigation.
+- Favorites in primary navigation.
+- Collections terminology.
+- Rounded search field.
 - Edge-to-edge dashboard layout.
 - Softer cards and increased gallery spacing.
 - Neutral light and dark backgrounds.
@@ -18,6 +23,10 @@ Cosmos-inspired creative swipe file based on Karakeep.
 - Chrome crawler and Meilisearch preserved.
 
 ## Validation
+- r02 build and deployment reported successful.
+- r02 automated web suite rerun successfully.
+- Exact r02 source and live image verified.
+- Detailed manual regression coverage not recorded.
 - Next.js production compilation passed.
 - 103/103 automated tests passed across 10 test files.
 - Production Docker image built successfully.
@@ -26,6 +35,8 @@ Cosmos-inspired creative swipe file based on Karakeep.
 - External HTTPS access verified.
 
 ## Rollback
+- Previous gallery-r01 image retained for immediate rollback.
+- r02 pre-deployment cold backup created by deployment script.
 - Original upstream Docker image preserved.
 - Cold application data and configuration backup created.
 - Rollback identifier: 20261212-194821.
@@ -45,8 +56,9 @@ Cosmos-inspired creative swipe file based on Karakeep.
 - Future workflows must be manual-dispatch only.
 
 ## Next steps
-1. Redesign sidebar and navigation.
-2. Implement content-first gallery cards.
+1. Content-first gallery cards.
+2. Original image proportions and minimal framing.
 3. Refine typography and text cards.
 4. Redesign collections and detail views.
-5. Preserve existing API compatibility.
+5. Complete branding and collapsible sidebar.
+6. Preserve existing API compatibility.
