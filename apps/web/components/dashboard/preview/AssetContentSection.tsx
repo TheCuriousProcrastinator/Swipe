@@ -1,7 +1,6 @@
 import { useMemo, useState } from "react";
 import { createPortal } from "react-dom";
 import Image from "next/image";
-import Link from "next/link";
 import {
   Select,
   SelectContent,
@@ -16,7 +15,7 @@ import { BookmarkTypes, ZBookmark } from "@karakeep/shared/types/bookmarks";
 import { getAssetUrl } from "@karakeep/shared/utils/assetUtils";
 
 import { IconTooltip } from "./IconControl";
-import { CONTAINED_IMAGE_CLASS } from "./SavedPageOverview";
+import ImagePreview from "./ImagePreview";
 import UnavailableViewOption from "./UnavailableViewOption";
 
 // 20 MB
@@ -117,26 +116,16 @@ function PDFContentSection({
 }
 
 function ImageContentSection({ bookmark }: { bookmark: ZBookmark }) {
-  if (bookmark.content.type != BookmarkTypes.ASSET) {
+  if (bookmark.content.type !== BookmarkTypes.ASSET) {
     throw new Error("Invalid content type");
   }
+
   return (
-    <div className="relative h-full min-w-full">
-      <Link
-        href={getAssetUrl(bookmark.content.assetId)}
-        target="_blank"
-        className="absolute inset-0"
-      >
-        <Image
-          alt="asset"
-          width={0}
-          height={0}
-          unoptimized
-          className={CONTAINED_IMAGE_CLASS}
-          src={getAssetUrl(bookmark.content.assetId)}
-        />
-      </Link>
-    </div>
+    <ImagePreview
+      key={bookmark.content.assetId}
+      src={getAssetUrl(bookmark.content.assetId)}
+      alt={bookmark.title || bookmark.content.fileName || "Saved image"}
+    />
   );
 }
 

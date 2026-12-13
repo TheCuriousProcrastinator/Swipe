@@ -16,7 +16,6 @@ import { DequeuedJob, getQueueClient } from "@karakeep/shared/queueing";
 import { workerStatsCounter } from "../../metrics";
 import { withWorkerEventLog, withWorkerTracing } from "../../workerTracing";
 import { runSummarization, SummarizationOutcome } from "./summarize";
-import { runTagging } from "./tagging";
 
 async function attemptMarkStatus(
   jobData: object | undefined,
@@ -33,7 +32,7 @@ async function attemptMarkStatus(
         ...(request.type === "summarize"
           ? { summarizationStatus: status }
           : {}),
-        ...(request.type === "tag" ? { taggingStatus: status } : {}),
+        ...(request.type === "tag" ? { taggingStatus: null } : {}),
       })
       .where(eq(bookmarks.id, request.bookmarkId));
   } catch (e) {
@@ -134,6 +133,10 @@ async function runOpenAI(
 ): Promise<SummarizationOutcome | undefined> {
   const jobId = job.id;
 
+  // Swipe keeps tags user-owned, even if a legacy inference provider is configured.
+  const legacyRequest = zOpenAIRequestSchema.safeParse(job.data);
+  if (legacyRequest.success && legacyRequest.data.type === "tag") return undefined;
+
   const inferenceClient = InferenceClientFactory.build();
   if (!inferenceClient) {
     logger.debug(
@@ -171,7 +174,7 @@ async function runOpenAI(
     case "summarize":
       return await runSummarization(bookmarkId, job, inferenceClient);
     case "tag":
-      await runTagging(bookmarkId, job, inferenceClient);
+      // Legacy tag requests are intentionally ignored. Can never attach AI tags.
       return undefined;
     default:
       throw new Error(`Unknown inference type: ${request.data.type}`);

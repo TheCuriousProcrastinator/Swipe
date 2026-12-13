@@ -257,7 +257,7 @@ export default function AllTagsView() {
       )}
       <div className="flex flex-col gap-4">
         <div className="flex flex-wrap items-center justify-between gap-x-2 gap-y-3">
-          <span className="text-2xl">{t("tags.all_tags")}</span>
+          <h1 className="text-2xl font-semibold tracking-tight">Tags</h1>
           <div className="flex flex-wrap items-center justify-end gap-2">
             <CreateTagModal />
             <BulkTagAction />

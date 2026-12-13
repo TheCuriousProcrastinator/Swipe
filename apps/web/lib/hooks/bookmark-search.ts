@@ -18,6 +18,27 @@ const SEARCH_DEBOUNCE_MS: Record<ZBookmarkSearchMode, number> = {
   hybrid: 300,
 };
 
+export const SEARCH_INPUT_SYNC_EVENT = "swipe:search-input-sync";
+
+let pendingSearch: {
+  owner: symbol;
+  query: string;
+  timer: ReturnType<typeof setTimeout>;
+} | null = null;
+
+function cancelPendingSearch(owner?: symbol) {
+  if (!pendingSearch || (owner && pendingSearch.owner !== owner)) {
+    return;
+  }
+
+  clearTimeout(pendingSearch.timer);
+  pendingSearch = null;
+}
+
+export function hasPendingSearch() {
+  return pendingSearch !== null;
+}
+
 function parseSearchMode(value: string | null): ZBookmarkSearchMode {
   if (value === "semantic" || value === "hybrid") {
     return value;
@@ -80,20 +101,24 @@ export function useDoBookmarkSearch() {
   const router = useRouter();
   const { searchQuery, searchMode } = useBookmarkSearchState();
   const isInSearchPage = useInSearchPageStore((val) => val.inSearchPage);
-  const timeoutId = useRef<ReturnType<typeof setTimeout>>(null);
+  const owner = useRef(Symbol("search-input"));
 
   useEffect(() => {
-    return () => {
-      if (!timeoutId.current) {
-        return;
-      }
-      clearTimeout(timeoutId.current);
-    };
+    const currentOwner = owner.current;
+    return () => cancelPendingSearch(currentOwner);
   }, []);
 
   const navigateToSearch = useCallback(
     (query: string, mode: ZBookmarkSearchMode) => {
-      router.replace(buildSearchHref(query, mode));
+      const href = buildSearchHref(query, mode);
+
+      // The search page is client-rendered. Updating its query parameters
+      // does not require another server-rendered route navigation.
+      if (window.location.pathname === "/dashboard/search") {
+        window.history.replaceState(null, "", href);
+      } else {
+        router.replace(href);
+      }
     },
     [router],
   );
@@ -102,10 +127,7 @@ export function useDoBookmarkSearch() {
     (val: string) => {
       // A search run straight away, such as a recent one, replaces any that's
       // still waiting for typing to stop.
-      if (timeoutId.current) {
-        clearTimeout(timeoutId.current);
-        timeoutId.current = null;
-      }
+      cancelPendingSearch();
       navigateToSearch(val, searchMode);
     },
     [navigateToSearch, searchMode],
@@ -113,29 +135,61 @@ export function useDoBookmarkSearch() {
 
   const debounceSearch = useCallback(
     (val: string) => {
-      if (timeoutId.current) {
-        clearTimeout(timeoutId.current);
-      }
-      timeoutId.current = setTimeout(() => {
+      cancelPendingSearch();
+
+      const timer = setTimeout(() => {
         doSearch(val);
       }, SEARCH_DEBOUNCE_MS[searchMode]);
+
+      pendingSearch = {
+        owner: owner.current,
+        query: val,
+        timer,
+      };
     },
     [doSearch, searchMode],
   );
 
   const setSearchMode = useCallback(
     (mode: ZBookmarkSearchMode, query = searchQuery) => {
-      if (timeoutId.current) {
-        clearTimeout(timeoutId.current);
-        timeoutId.current = null;
-      }
+      cancelPendingSearch();
       navigateToSearch(query, mode);
     },
     [navigateToSearch, searchQuery],
   );
 
+  const updateSearch = useCallback(
+    (transform: (query: string) => string | null) => {
+      if (window.location.pathname !== "/dashboard/search") {
+        return false;
+      }
+
+      const currentUrl = new URLSearchParams(window.location.search);
+      const current = pendingSearch?.query ?? currentUrl.get("q") ?? "";
+      const next = transform(current);
+
+      if (next === null) return false;
+
+      cancelPendingSearch();
+
+      const mode = currentUrl.has("mode")
+        ? parseSearchMode(currentUrl.get("mode"))
+        : searchMode;
+
+      navigateToSearch(next, mode);
+
+      window.dispatchEvent(
+        new CustomEvent(SEARCH_INPUT_SYNC_EVENT, { detail: next }),
+      );
+
+      return true;
+    },
+    [navigateToSearch, searchMode],
+  );
+
   return {
     doSearch,
+    updateSearch,
     debounceSearch,
     setSearchMode,
     searchQuery,

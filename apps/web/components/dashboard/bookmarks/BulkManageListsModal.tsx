@@ -1,150 +1,217 @@
+"use client";
+
+import { useRef, useState } from "react";
 import { ActionButton } from "@/components/ui/action-button";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
-  DialogClose,
   DialogContent,
+  DialogDescription,
   DialogFooter,
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
-import {
-  Form,
-  FormControl,
-  FormField,
-  FormItem,
-  FormMessage,
-} from "@/components/ui/form";
-import { toast } from "@/components/ui/sonner";
-import { useTranslation } from "@/lib/i18n/client";
-import { zodResolver } from "@hookform/resolvers/zod";
-import { useForm } from "react-hook-form";
-import { z } from "zod";
+import { useQueryClient } from "@tanstack/react-query";
 
-import { useAddBookmarkToList } from "@karakeep/shared-react/hooks/lists";
-import { limitConcurrency } from "@karakeep/shared/concurrency";
+import type { ZBookmarkList } from "@karakeep/shared/types/lists";
+import {
+  useAddBookmarkToList,
+  useBookmarkLists,
+  useRemoveBookmarkFromList,
+} from "@karakeep/shared-react/hooks/lists";
+import { useTRPC } from "@karakeep/shared-react/trpc";
 
 import { BookmarkListSelector } from "../lists/BookmarkListSelector";
+import {
+  runOrganizationBatch,
+  transferToCollection,
+} from "./bulkOrganization";
 
 export default function BulkManageListsModal({
   bookmarkIds,
   open,
   setOpen,
+  moveFrom,
 }: {
   bookmarkIds: string[];
   open: boolean;
   setOpen: (open: boolean) => void;
+  moveFrom?: ZBookmarkList;
 }) {
-  const { t } = useTranslation();
-  const formSchema = z.object({
-    listId: z.string({
-      error: (issue) =>
-        issue.input === undefined ? "Please select a list" : undefined,
-    }),
+  const api = useTRPC();
+  const queryClient = useQueryClient();
+
+  const [ids] = useState(() => [...new Set(bookmarkIds)]);
+  const [source] = useState(moveFrom);
+  const [target, setTarget] = useState("");
+  const [mode, setMode] = useState<"add" | "move">("add");
+  const [remaining, setRemaining] = useState(ids);
+  const [started, setStarted] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [progress, setProgress] = useState({ done: 0, total: 0 });
+  const running = useRef(false);
+
+  const { data: lists } = useBookmarkLists(undefined, {
+    enabled: open,
   });
-  const form = useForm<z.infer<typeof formSchema>>({
-    resolver: zodResolver(formSchema),
-    defaultValues: {
-      listId: undefined,
-    },
-  });
 
-  const { mutateAsync: addToList, isPending: isAddingToListPending } =
-    useAddBookmarkToList({
-      onSettled: () => {
-        form.resetField("listId");
-      },
-      onError: (e) => {
-        if (e.data?.code == "BAD_REQUEST") {
-          toast({
-            variant: "destructive",
-            description: e.message,
-          });
-        } else {
-          toast({
-            variant: "destructive",
-            title: t("common.something_went_wrong"),
-          });
-        }
-      },
-    });
+  const { mutateAsync: add } = useAddBookmarkToList({ retry: false });
+  const { mutateAsync: remove } =
+    useRemoveBookmarkFromList({ retry: false });
 
-  const onSubmit = async (value: z.infer<typeof formSchema>) => {
-    const results = await Promise.allSettled(
-      limitConcurrency(
-        bookmarkIds.map(
-          (bookmarkId) => () =>
-            addToList({
-              bookmarkId,
-              listId: value.listId,
-            }),
-        ),
-        50,
-      ),
-    );
+  const sourceId = mode === "move" ? source?.id : undefined;
 
-    const successes = results.filter((r) => r.status == "fulfilled").length;
-    if (successes > 0) {
-      toast({
-        description: t("toasts.bookmarks.bulk_added_to_list", {
-          count: successes,
-        }),
-      });
+  const validTarget = lists?.data.some(
+    (list) =>
+      list.id === target &&
+      list.type === "manual" &&
+      (list.userRole === "owner" || list.userRole === "editor") &&
+      list.id !== sourceId,
+  );
+
+  const complete = started && !busy && remaining.length === 0;
+
+  async function apply() {
+    if (running.current || !validTarget || !remaining.length) return;
+
+    running.current = true;
+    setBusy(true);
+    setStarted(true);
+    setProgress({ done: 0, total: remaining.length });
+
+    try {
+      const result = await runOrganizationBatch(
+        remaining,
+        (id) =>
+          transferToCollection(id, target, sourceId, {
+            add,
+            remove,
+          }),
+        (done, total) => setProgress({ done, total }),
+      );
+
+      setRemaining(result.failed);
+      void queryClient.invalidateQueries(
+        api.bookmarks.searchBookmarks.pathFilter(),
+      );
+    } finally {
+      running.current = false;
+      setBusy(false);
     }
-
-    setOpen(false);
-  };
+  }
 
   return (
-    <Dialog open={open} onOpenChange={setOpen}>
-      <DialogContent>
-        <Form {...form}>
-          <form
-            className="flex w-full flex-col gap-4"
-            onSubmit={form.handleSubmit(onSubmit)}
-          >
-            <DialogHeader>
-              <DialogTitle>
-                {t("dialogs.bookmarks.bulk_add_to_list_title", {
-                  count: bookmarkIds.length,
-                })}
-              </DialogTitle>
-            </DialogHeader>
+    <Dialog
+      open={open}
+      onOpenChange={(next) => {
+        if (!running.current) setOpen(next);
+      }}
+    >
+      <DialogContent hideCloseBtn={busy}>
+        <DialogHeader>
+          <DialogTitle>
+            Organize {ids.length} {ids.length === 1 ? "element" : "elements"}
+          </DialogTitle>
+          <DialogDescription>
+            Add to another collection or move from the current collection.
+          </DialogDescription>
+        </DialogHeader>
 
-            <FormField
-              control={form.control}
-              name="listId"
-              render={({ field }) => {
-                return (
-                  <FormItem>
-                    <FormControl>
-                      <BookmarkListSelector
-                        value={field.value}
-                        onChange={field.onChange}
-                        listTypes={["manual"]}
-                      />
-                    </FormControl>
-                    <FormMessage />
-                  </FormItem>
-                );
+        {source && (
+          <div className="grid grid-cols-2 gap-2">
+            <Button
+              variant={mode === "add" ? "default" : "outline"}
+              disabled={started}
+              onClick={() => setMode("add")}
+              aria-pressed={mode === "add"}
+            >
+              Add
+            </Button>
+            <Button
+              variant={mode === "move" ? "default" : "outline"}
+              disabled={started}
+              onClick={() => {
+                setMode("move");
+                if (target === source.id) setTarget("");
               }}
+              aria-pressed={mode === "move"}
+            >
+              Move
+            </Button>
+          </div>
+        )}
+
+        <p className="text-sm text-muted-foreground">
+          {mode === "move"
+            ? `Move from ${source?.name}. Other collection memberships stay unchanged.`
+            : "Existing collection memberships stay unchanged."}
+        </p>
+
+        <BookmarkListSelector
+          value={target}
+          onChange={setTarget}
+          placeholder="Select destination collection"
+          listTypes={["manual"]}
+          hideBookmarkIds={sourceId ? [sourceId] : []}
+          disabled={started}
+        />
+
+        {busy && (
+          <div role="status" className="space-y-2">
+            <p className="text-sm text-muted-foreground">
+              Processing {progress.done} of {progress.total}
+            </p>
+            <progress
+              aria-label="Organization progress"
+              value={progress.done}
+              max={Math.max(progress.total, 1)}
+              className="h-2 w-full accent-foreground"
             />
-            <DialogFooter className="sm:justify-end">
-              <DialogClose asChild>
-                <Button type="button" variant="outline">
-                  {t("actions.cancel")}
-                </Button>
-              </DialogClose>
-              <ActionButton
-                type="submit"
-                loading={isAddingToListPending}
-                disabled={isAddingToListPending}
-              >
-                {t("actions.add")}
-              </ActionButton>
-            </DialogFooter>
-          </form>
-        </Form>
+          </div>
+        )}
+
+        {started && !busy && (
+          <div role="status" className="space-y-1 text-sm">
+            <p>
+              {ids.length - remaining.length} of {ids.length} completed.
+            </p>
+            {remaining.length > 0 && (
+              <p className="text-muted-foreground">
+                {remaining.length} could not be confirmed.
+                Retry remaining elements. A failed move may leave an
+                element in both collections.
+              </p>
+            )}
+          </div>
+        )}
+
+        <DialogFooter>
+          {!complete && (
+            <Button
+              variant="outline"
+              disabled={busy}
+              onClick={() => setOpen(false)}
+            >
+              {started ? "Close" : "Cancel"}
+            </Button>
+          )}
+          <ActionButton
+            loading={busy}
+            disabled={!complete && (!validTarget || !remaining.length)}
+            onClick={() => {
+              if (complete) setOpen(false);
+              else void apply();
+            }}
+          >
+            {complete
+              ? "Done"
+              : started
+                ? `Retry ${remaining.length}`
+                : mode === "move"
+                  ? "Move elements"
+                  : "Add to collection"}
+          </ActionButton>
+        </DialogFooter>
       </DialogContent>
     </Dialog>
   );

@@ -12,7 +12,7 @@ export function NewListButton() {
     <EditListModal>
       <Button>
         <Plus className="size-4" />
-        <span>{t("lists.new_list")}</span>
+        <span>{t("swipe.new_collection", { defaultValue: "New collection" })}</span>
       </Button>
     </EditListModal>
   );

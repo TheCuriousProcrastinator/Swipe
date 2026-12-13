@@ -120,6 +120,12 @@ export default function TextCard({
   const layout = useBookmarkLayout();
   const isListRow = layout === "list";
   const isMasonry = layout === "masonry";
+  const isEditorialQuote =
+    isMasonry &&
+    !banner &&
+    bookmark.tags.some((tag) =>
+      ["quote", "quotes"].includes(tag.name.trim().toLowerCase()),
+    );
   const hasVisibleTitle = !!bookmark.title && showTitle;
   // Notes have no image to stand in for, so without a banner there's none at all.
   // Apart from in a list, where a tile keeps the titles and the rows lined up.
@@ -166,7 +172,10 @@ export default function TextCard({
                 isMasonry
                   ? "prose-base leading-relaxed prose-p:leading-relaxed"
                   : "prose-sm",
-                !hasVisibleTitle && FIRST_LINE_AS_TITLE_CLASS,
+                isEditorialQuote &&
+                  "font-serif px-2 py-4 prose-p:text-[1.35rem] prose-p:leading-[1.4] prose-p:font-normal prose-p:text-foreground",
+                !isEditorialQuote && !hasVisibleTitle &&
+                  FIRST_LINE_AS_TITLE_CLASS,
                 // Whole lines, starting at the same height as a link's title
                 isListRow && "[&>*]:!my-0",
               )}

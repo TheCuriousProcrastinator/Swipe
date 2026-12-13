@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo } from "react";
+import { useMemo, useState } from "react";
 import Link from "next/link";
 import SmartListMarker from "@/components/shared/sidebar/SmartListMarker";
 import { Button, ButtonWithTooltip } from "@/components/ui/button";
@@ -14,6 +14,8 @@ import {
   EmptyTitle,
 } from "@/components/ui/empty";
 import { useTranslation } from "@/lib/i18n/client";
+import { PageHeader } from "@/components/ui/page-header";
+import { NewListButton } from "./NewListButton";
 import { cn } from "@/lib/utils";
 import {
   Archive,
@@ -31,6 +33,7 @@ import {
   useBookmarkLists,
 } from "@karakeep/shared-react/hooks/lists";
 
+import CollectionGallery from "./CollectionGallery";
 import { CollapsibleBookmarkLists } from "./CollapsibleBookmarkLists";
 import { EditListModal } from "./EditListModal";
 import { ListOptions } from "./ListOptions";
@@ -183,10 +186,12 @@ export default function AllListsView({
   initialData,
   favoritesCount,
   archivedCount,
+  pendingInvitations,
 }: {
   initialData: ZBookmarkList[];
   favoritesCount?: number;
   archivedCount?: number;
+  pendingInvitations?: React.ReactNode;
 }) {
   const { t } = useTranslation();
 
@@ -195,6 +200,7 @@ export default function AllListsView({
     initialData: { lists: initialData },
   });
   const lists = augmentBookmarkListsWithInitialData(listsData, initialData);
+  const [showGallery, setShowGallery] = useState(true);
 
   // Check if there are any shared lists
   const hasSharedLists = useMemo(() => {
@@ -207,6 +213,42 @@ export default function AllListsView({
 
   return (
     <div className="space-y-8">
+      <PageHeader
+        title="Collections"
+        description={
+          lists.data.length > 0
+            ? `${lists.data.length} ${lists.data.length === 1 ? "collection" : "collections"}`
+            : undefined
+        }
+        actions={
+          <>
+            <div className="flex gap-1 rounded-lg bg-muted p-1">
+              <Button
+                size="sm"
+                variant={showGallery ? "outline" : "ghost"}
+                aria-pressed={showGallery}
+                onClick={() => setShowGallery(true)}
+              >
+                Gallery
+              </Button>
+              <Button
+                size="sm"
+                variant={!showGallery ? "outline" : "ghost"}
+                aria-pressed={!showGallery}
+                onClick={() => setShowGallery(false)}
+              >
+                Hierarchy
+              </Button>
+            </div>
+            <NewListButton />
+          </>
+        }
+      />
+      {pendingInvitations}
+
+      {showGallery && <CollectionGallery lists={lists.data} />}
+
+      {!showGallery && (
       <Section title={t("lists.pinned")}>
         <ul className="divide-y">
           <ListItem
@@ -227,18 +269,19 @@ export default function AllListsView({
           />
         </ul>
       </Section>
+      )}
 
       {!hasOwnedLists && (
         <section className="space-y-3">
-          <h2 className="text-base font-semibold">{t("lists.your_lists")}</h2>
+          <h2 className="text-base font-semibold">{"Your collections"}</h2>
           <Empty className="border">
             <EmptyHeader>
               <EmptyMedia variant="icon">
                 <FolderPlus />
               </EmptyMedia>
-              <EmptyTitle>{t("lists.no_lists_yet")}</EmptyTitle>
+              <EmptyTitle>{"No collections yet"}</EmptyTitle>
               <EmptyDescription>
-                {t("lists.no_lists_yet_description")}
+                {"Manual collections hold the elements you add. Smart collections fill themselves automatically using rules."}
               </EmptyDescription>
             </EmptyHeader>
             <EmptyContent>
@@ -247,13 +290,13 @@ export default function AllListsView({
                   <EditListModal prefill={{ type: "manual" }}>
                     <Button>
                       <ListPlus className="size-4" />
-                      {t("lists.new_manual_list")}
+                      {"New manual collection"}
                     </Button>
                   </EditListModal>
                   <EditListModal prefill={{ type: "smart" }}>
                     <Button variant="outline">
                       <ListFilter className="size-4" />
-                      {t("lists.new_smart_list")}
+                      {"New smart collection"}
                     </Button>
                   </EditListModal>
                 </div>
@@ -263,8 +306,8 @@ export default function AllListsView({
         </section>
       )}
 
-      {hasOwnedLists && (
-        <Section title={t("lists.your_lists")}>
+      {!showGallery && hasOwnedLists && (
+        <Section title={"Your collections"}>
           <CollapsibleBookmarkLists
             className="border-b last:border-b-0"
             listsData={lists}
@@ -285,8 +328,8 @@ export default function AllListsView({
         </Section>
       )}
 
-      {hasSharedLists && (
-        <Section title={t("lists.shared_lists")}>
+      {!showGallery && hasSharedLists && (
+        <Section title={"Shared collections"}>
           <CollapsibleBookmarkLists
             className="border-b last:border-b-0"
             listsData={lists}

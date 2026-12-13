@@ -23,6 +23,10 @@ export function TextContentSection({
   if (bookmark.content.type != BookmarkTypes.TEXT) {
     throw new Error("Invalid content type");
   }
+  const isQuote = bookmark.tags.some((tag) =>
+    ["quote", "quotes"].includes(tag.name.trim().toLowerCase()),
+  );
+
   const banner = bookmark.assets.find(
     (asset) => asset.assetType == "bannerImage",
   );
@@ -42,7 +46,7 @@ export function TextContentSection({
           />
         </div>
       )}
-      <div className="mx-auto max-w-3xl px-4 py-4">
+      <div className="mx-auto max-w-3xl px-5 py-8 sm:px-10 sm:py-12">
         {/* Without a title of its own, a note just starts with its first line. */}
         {bookmark.title && (
           <ArticleTitleBlock bookmark={bookmark} compactOnPhone />
@@ -58,7 +62,13 @@ export function TextContentSection({
             {t("preview.edit_note")}
           </Button>
         )}
-        <BookmarkMarkdownComponent>
+        <BookmarkMarkdownComponent
+          className={
+            isQuote
+              ? "prose-lg max-w-none font-serif leading-relaxed prose-p:text-[1.5rem] prose-p:leading-relaxed"
+              : "prose-base max-w-none leading-relaxed"
+          }
+        >
           {bookmark as ZBookmarkTypeText}
         </BookmarkMarkdownComponent>
       </div>

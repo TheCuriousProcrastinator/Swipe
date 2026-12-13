@@ -90,12 +90,16 @@ export function EditListModal({
   list,
   prefill,
   children,
+  manualOnly = false,
+  onCreated,
 }: {
   open?: boolean;
   setOpen?: (v: boolean) => void;
   list?: ZBookmarkList;
   prefill?: Partial<Omit<ZBookmarkList, "id">>;
   children?: React.ReactNode;
+  manualOnly?: boolean;
+  onCreated?: (list: ZBookmarkList) => void;
 }) {
   const { t } = useTranslation();
   const router = useRouter();
@@ -118,7 +122,7 @@ export function EditListModal({
       description: list?.description ?? prefill?.description ?? "",
       icon: list?.icon ?? prefill?.icon ?? "📁",
       parentId: list?.parentId ?? prefill?.parentId,
-      type: list?.type ?? prefill?.type ?? "manual",
+      type: manualOnly ? "manual" : (list?.type ?? prefill?.type ?? "manual"),
       query: list?.query ?? prefill?.query ?? undefined,
     },
   });
@@ -133,7 +137,7 @@ export function EditListModal({
       description: list?.description ?? prefill?.description ?? "",
       icon: list?.icon ?? prefill?.icon ?? "📁",
       parentId: list?.parentId ?? prefill?.parentId,
-      type: list?.type ?? prefill?.type ?? "manual",
+      type: manualOnly ? "manual" : (list?.type ?? prefill?.type ?? "manual"),
       query: list?.query ?? prefill?.query ?? undefined,
     });
     setAdvancedOpen(false);
@@ -176,7 +180,11 @@ export function EditListModal({
         description: t("toasts.lists.created"),
       });
       setOpen(false);
-      router.push(`/dashboard/lists/${resp.id}`);
+      if (onCreated) {
+        onCreated(resp);
+      } else {
+        router.push(`/dashboard/lists/${resp.id}`);
+      }
       form.reset();
     },
     onError: onMutationError,
@@ -216,6 +224,7 @@ export function EditListModal({
   const onSubmit = form.handleSubmit(
     (value: z.infer<typeof zNewBookmarkListSchema>) => {
       value.parentId = value.parentId === "" ? null : value.parentId;
+      if (manualOnly) value.type = "manual";
       value.query = value.type === "smart" ? value.query : undefined;
       if (isEdit) {
         editList({ ...value, listId: list.id });
@@ -229,6 +238,7 @@ export function EditListModal({
     <Dialog
       open={open}
       onOpenChange={(s) => {
+        if (manualOnly && isPending) return;
         form.reset();
         setOpen(s);
       }}
@@ -236,10 +246,17 @@ export function EditListModal({
       {children && <DialogTrigger asChild>{children}</DialogTrigger>}
       <DialogContent>
         <Form {...form}>
-          <form noValidate className="contents" onSubmit={onSubmit}>
+          <form
+            noValidate
+            autoComplete="off"
+            className="contents"
+            onSubmit={onSubmit}
+          >
             <DialogHeader>
               <DialogTitle>
-                {isEdit ? t("lists.edit_list") : t("lists.new_list")}
+                {isEdit
+                  ? t("swipe.edit_collection", { defaultValue: "Edit collection" })
+                  : t("swipe.new_collection", { defaultValue: "New collection" })}
               </DialogTitle>
             </DialogHeader>
             <DialogBody>
@@ -280,14 +297,25 @@ export function EditListModal({
                   render={({ field }) => {
                     return (
                       <FormItem className="grow">
-                        <FormLabel>{t("common.name")}</FormLabel>
+                        <FormLabel>
+                          {t("swipe.collection_name", {
+                            defaultValue: "Collection name",
+                          })}
+                        </FormLabel>
                         <FormControl>
                           <Input
                             type="text"
                             className="w-full"
                             autoFocus
-                            placeholder={t("lists.name_placeholder")}
+                            placeholder={t("swipe.collection_name", {
+                              defaultValue: "Collection name",
+                            })}
                             {...field}
+                            name="swipe-collection-title"
+                            autoComplete="off"
+                            data-1p-ignore
+                            data-lpignore="true"
+                            data-bwignore="true"
                           />
                         </FormControl>
                         <FormMessage />
@@ -304,7 +332,16 @@ export function EditListModal({
                     <FormItem className="grow pb-4">
                       <FormLabel>{t("lists.description")}</FormLabel>
                       <FormControl>
-                        <Input type="text" className="w-full" {...field} />
+                        <Input
+                          type="text"
+                          className="w-full"
+                          {...field}
+                          name="swipe-collection-description"
+                          autoComplete="off"
+                          data-1p-ignore
+                          data-lpignore="true"
+                          data-bwignore="true"
+                        />
                       </FormControl>
                       <FormMessage />
                     </FormItem>
@@ -319,7 +356,7 @@ export function EditListModal({
                     <FormItem className="grow pb-4">
                       <FormLabel>
                         {t("common.optional_field", {
-                          label: t("lists.parent_list"),
+                          label: t("swipe.parent_collection", { defaultValue: "Parent collection" }),
                         })}
                       </FormLabel>
                       <div className="flex items-center gap-1">
@@ -357,38 +394,40 @@ export function EditListModal({
                   );
                 }}
               />
-              <FormField
-                control={form.control}
-                name="type"
-                render={({ field }) => {
-                  return (
-                    <FormItem className="grow pb-4">
-                      <FormLabel>{t("lists.list_type")}</FormLabel>
-                      <Select
-                        disabled={isEdit}
-                        onValueChange={field.onChange}
-                        value={field.value}
-                      >
-                        <FormControl>
-                          <SelectTrigger className="w-full">
-                            <SelectValue />
-                          </SelectTrigger>
-                        </FormControl>
-                        <SelectContent>
-                          <SelectItem value="manual">
-                            {t("lists.manual_list")}
-                          </SelectItem>
-                          <SelectItem value="smart">
-                            {t("lists.smart_list")}
-                          </SelectItem>
-                        </SelectContent>
-                      </Select>
-                      <FormMessage />
-                    </FormItem>
-                  );
-                }}
-              />
-              {listType === "smart" && (
+              {!manualOnly && (
+                <FormField
+                  control={form.control}
+                  name="type"
+                  render={({ field }) => {
+                    return (
+                      <FormItem className="grow pb-4">
+                        <FormLabel>{t("swipe.collection_type", { defaultValue: "Collection type" })}</FormLabel>
+                        <Select
+                          disabled={isEdit || manualOnly}
+                          onValueChange={field.onChange}
+                          value={field.value}
+                        >
+                          <FormControl>
+                            <SelectTrigger className="w-full">
+                              <SelectValue />
+                            </SelectTrigger>
+                          </FormControl>
+                          <SelectContent>
+                            <SelectItem value="manual">
+                              {t("swipe.manual_collection", { defaultValue: "Manual collection" })}
+                            </SelectItem>
+                            <SelectItem value="smart">
+                              {t("swipe.smart_collection", { defaultValue: "Smart collection" })}
+                            </SelectItem>
+                          </SelectContent>
+                        </Select>
+                        <FormMessage />
+                      </FormItem>
+                    );
+                  }}
+                />
+              )}
+              {!manualOnly && listType === "smart" && (
                 <FormField
                   control={form.control}
                   name="query"
@@ -492,7 +531,7 @@ export function EditListModal({
               </DialogClose>
               {(!isEdit || form.formState.isDirty) && (
                 <ActionButton type="submit" loading={isPending}>
-                  {list ? t("actions.save") : t("lists.create_list")}
+                  {list ? t("actions.save") : t("swipe.create_collection", { defaultValue: "Create collection" })}
                 </ActionButton>
               )}
             </DialogFooter>

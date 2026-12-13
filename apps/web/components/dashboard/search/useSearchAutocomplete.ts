@@ -538,7 +538,7 @@ export const useSearchAutocomplete = ({
     if (listSuggestions.length > 0) {
       groups.push({
         id: "lists",
-        label: t("search.lists"),
+        label: t("swipe.collections", { defaultValue: "Collections" }),
         items: listSuggestions,
       });
     }

@@ -13,7 +13,7 @@ export default function GlobalActions() {
   return (
     <div className="flex min-w-max flex-wrap overflow-hidden">
       {inBookmarkGrid && <NewItemButton />}
-      {inBookmarkGrid && <ViewOptions />}
+      <ViewOptions />
       {inBookmarkGrid && <BulkBookmarksAction />}
       {inBookmarkGrid && <SortOrderToggle />}
     </div>

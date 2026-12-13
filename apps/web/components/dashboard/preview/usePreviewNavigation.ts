@@ -6,6 +6,8 @@ import { useKeyboardNavigationStore } from "@/lib/store/useKeyboardNavigationSto
 
 import type { ZBookmark } from "@karakeep/shared/types/bookmarks";
 
+import { previewNavigationKey } from "./previewPresentation";
+
 export interface PreviewNavigation {
   onPrevious?: () => void;
   onNext?: () => void;
@@ -95,7 +97,19 @@ export function usePreviewNavigation({
         return;
       }
       const key = e.key.toLowerCase();
-      if (!["j", "k", "h", "l"].includes(key) || isEditable(e.target)) {
+      const direction = previewNavigationKey(key);
+
+      if (!direction || e.defaultPrevented || isEditable(e.target)) {
+        return;
+      }
+
+      if (
+        key.startsWith("arrow") &&
+        e.target instanceof Element &&
+        e.target.closest(
+          "[data-preview-pan], [role='slider'], [role='tablist'], [role='radiogroup'], [role='combobox'], [role='listbox'], video, audio",
+        )
+      ) {
         return;
       }
       // Dialogs, menus and popovers opened from the preview keep the keyboard
@@ -110,9 +124,9 @@ export function usePreviewNavigation({
       // on a bookmark that's hidden behind the preview.
       e.stopPropagation();
       e.preventDefault();
-      if (key === "j") {
+      if (direction === "next") {
         goTo(next);
-      } else if (key === "k") {
+      } else if (direction === "previous") {
         goTo(previous);
       }
     };

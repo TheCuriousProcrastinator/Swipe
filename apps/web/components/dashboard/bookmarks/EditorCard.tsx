@@ -30,6 +30,8 @@ import { useCreateBookmarkWithPostHook } from "@karakeep/shared-react/hooks/book
 import { BookmarkTypes } from "@karakeep/shared/types/bookmarks";
 
 import { useUploadAsset } from "../UploadDropzone";
+import BatchCapturePanel from "./BatchCapturePanel";
+import { useBatchCapture } from "./useBatchCapture";
 
 interface MultiUrlImportState {
   urls: URL[];
@@ -51,6 +53,8 @@ export default function EditorCard({
     React.useState<MultiUrlImportState | null>(null);
 
   const demoMode = !!useClientConfig().demoMode;
+  const batch = useBatchCapture(!!dialog?.open && !demoMode);
+  const [dragging, setDragging] = React.useState(false);
   const bookmarkLayout = useBookmarkLayout();
   const formSchema = z.object({
     text: z.string(),
@@ -204,6 +208,26 @@ export default function EditorCard({
     textarea.dispatchEvent(new Event("input", { bubbles: true }));
   };
 
+  function closeCapture(open: boolean) {
+    if (!dialog) return;
+
+    if (!open) {
+      if (batch.isBusy()) return;
+
+      if (
+        batch.items.some((item) => item.status !== "saved") &&
+        !window.confirm("Discard the unfinished capture batch?")
+      ) {
+        return;
+      }
+
+      batch.reset();
+      setDragging(false);
+    }
+
+    dialog.onOpenChange(open);
+  }
+
   const OS = getOS();
 
   const editor = (
@@ -220,7 +244,7 @@ export default function EditorCard({
         {!inDialog && (
           <>
             <div className="flex justify-between">
-              <p className="text-sm">{t("editor.new_item")}</p>
+              <p className="text-sm">{t("swipe.new_element", { defaultValue: "New element" })}</p>
               <Kbd>⌘ + E</Kbd>
             </div>
             <Separator />
@@ -331,12 +355,66 @@ export default function EditorCard({
   }
 
   return (
-    <Dialog open={dialog.open} onOpenChange={dialog.onOpenChange}>
-      <DialogContent aria-describedby={undefined}>
+    <Dialog open={dialog.open} onOpenChange={closeCapture}>
+      <DialogContent
+        size="lg"
+        aria-describedby={undefined}
+        hideCloseBtn={batch.saving}
+        onDragOverCapture={(event) => {
+          if (!event.dataTransfer.types.includes("Files")) return;
+          event.preventDefault();
+          event.stopPropagation();
+
+          const blocked = demoMode || isPending || batch.started;
+          event.dataTransfer.dropEffect = blocked ? "none" : "copy";
+          if (!blocked) setDragging(true);
+        }}
+        onDragLeaveCapture={(event) => {
+          if (
+            !(event.relatedTarget instanceof Node) ||
+            !event.currentTarget.contains(event.relatedTarget)
+          ) {
+            setDragging(false);
+          }
+        }}
+        onDropCapture={(event) => {
+          if (!event.dataTransfer.types.includes("Files")) return;
+          event.preventDefault();
+          event.stopPropagation();
+          setDragging(false);
+
+          if (!demoMode && !isPending && !batch.started) {
+            batch.enqueue(Array.from(event.dataTransfer.files));
+          }
+        }}
+        onPasteCapture={(event) => {
+          const files = Array.from(event.clipboardData.files)
+            .filter((file) => file.type.startsWith("image/"));
+
+          if (files.length === 0) return;
+
+          event.preventDefault();
+          event.stopPropagation();
+
+          if (!demoMode && !isPending && !batch.started) {
+            batch.enqueue(files);
+          }
+        }}
+      >
         <DialogHeader>
-          <DialogTitle>{t("editor.new_item")}</DialogTitle>
+          <DialogTitle>
+            {t("swipe.new_element", { defaultValue: "New element" })}
+          </DialogTitle>
         </DialogHeader>
-        {editor}
+
+        <div hidden={batch.items.length > 0}>{editor}</div>
+
+        <BatchCapturePanel
+          batch={batch}
+          dragging={dragging}
+          disabled={demoMode || isPending}
+          onDone={() => closeCapture(false)}
+        />
       </DialogContent>
     </Dialog>
   );

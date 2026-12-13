@@ -66,6 +66,8 @@ import LinkContentSection, {
   useLinkSection,
 } from "./LinkContentSection";
 import { NoteEditor } from "./NoteEditor";
+import { SwipeIntelligenceSection } from "./SwipeIntelligenceSection";
+import { imagePreviewTitle } from "./previewPresentation";
 import { hostname } from "./SavedPageOverview";
 import { TextContentSection } from "./TextContentSection";
 
@@ -227,10 +229,19 @@ function LinkMetadata({
 
 function DetailsTitle({ bookmark }: { bookmark: ZBookmark }) {
   const { t } = useTranslation();
+
+  const title =
+    bookmark.content.type === BookmarkTypes.ASSET &&
+    bookmark.content.assetType === "image"
+      ? imagePreviewTitle(bookmark.title)
+      : (getBookmarkDisplayTitle(bookmark) ?? t("common.untitled"));
+
+  if (!title) return null;
+
   return (
     <>
-      <p className="line-clamp-2 text-ellipsis break-words text-lg font-medium">
-        {getBookmarkDisplayTitle(bookmark) ?? t("common.untitled")}
+      <p className="break-words text-lg font-semibold leading-snug tracking-tight">
+        {title}
       </p>
       <Separator />
     </>
@@ -526,7 +537,7 @@ export default function BookmarkPreview({
   };
 
   const detailsSection = (
-    <div key={bookmark.id} className="flex flex-col gap-5">
+    <div key={bookmark.id} className="flex flex-col gap-4">
       {bookmark.content.type === BookmarkTypes.LINK && (
         <LinkDetailsTitle bookmark={bookmark} />
       )}
@@ -538,9 +549,8 @@ export default function BookmarkPreview({
       ) : (
         <SavedDate bookmark={bookmark} readOnly={!isOwner} />
       )}
-      <SummarizeBookmarkArea bookmark={bookmark} readOnly={!isOwner} />
       <Separator />
-      <div className="flex flex-col gap-1.5">
+      <div className="grid grid-cols-[4.75rem_minmax(0,1fr)] items-start gap-2 [&>h2]:pt-1.5">
         <SidebarSectionHeading>{t("common.tags")}</SidebarSectionHeading>
         <BookmarkTagsEditor
           bookmark={bookmark}
@@ -549,13 +559,19 @@ export default function BookmarkPreview({
         />
       </div>
       {isOwner && (
-        <div className="flex flex-col gap-1.5">
-          <SidebarSectionHeading>{t("common.lists")}</SidebarSectionHeading>
+        <div className="grid grid-cols-[4.75rem_minmax(0,1fr)] items-start gap-2 [&>h2]:pt-1.5">
+          <SidebarSectionHeading>{t("swipe.collections", { defaultValue: "Collections" })}</SidebarSectionHeading>
           <BookmarkListsField bookmarkId={bookmark.id} />
         </div>
       )}
       <Separator />
       <NoteEditor key={bookmark.id} bookmark={bookmark} disabled={!isOwner} />
+      {isOwner && bookmark.content.type === BookmarkTypes.ASSET &&
+        bookmark.content.assetType === "image" && (
+          <SwipeIntelligenceSection key={bookmark.id + ":" + bookmark.content.assetId}
+            bookmark={bookmark} assetId={bookmark.content.assetId} />
+        )}
+      <SummarizeBookmarkArea bookmark={bookmark} readOnly={!isOwner} />
       <HighlightsBox bookmarkId={bookmark.id} readOnly={!isOwner} />
       <Separator />
       <AttachmentBox bookmark={bookmark} readOnly={!isOwner} />
@@ -568,7 +584,7 @@ export default function BookmarkPreview({
       <div className="relative hidden h-full flex-col overflow-hidden bg-card lg:flex">
         {/* The same spot for every control, whether or not the panel is showing: */}
         {/* navigation, then how it's viewed, then what can be done to the bookmark. */}
-        <div className="flex min-h-12 shrink-0 items-center gap-1 border-b px-2 py-1">
+        <div className="flex min-h-14 shrink-0 items-center gap-1 border-b px-3 py-2">
           <div className="flex shrink-0 items-center gap-0.5">
             <CloseButton label={t("preview.close")} onClick={close} />
             {navigation && <NavigationButtons navigation={navigation} />}
@@ -624,7 +640,7 @@ export default function BookmarkPreview({
             </Button>
           </IconTooltip>
         </div>
-        <div className="flex min-h-0 flex-1">
+        <div className="flex min-h-0 flex-1 [container-type:inline-size]">
           <div
             className={cn(
               "relative h-full min-w-0 flex-1 overflow-auto bg-background",
@@ -638,11 +654,25 @@ export default function BookmarkPreview({
                 title: wideTitleSlot,
               })}
           </div>
-          {isWide && !sidebarCollapsed && (
-            // Wide enough for the metadata, while leaving the article its measure.
-            // A step up from the reader's surface.
-            <div className="w-[clamp(16rem,38%,26rem)] shrink-0 overflow-auto border-l bg-muted/40 p-5 dark:bg-card">
-              {detailsSection}
+          {isWide && (
+            <div
+              aria-hidden={sidebarCollapsed}
+              inert={sidebarCollapsed}
+              className={cn(
+                "h-full shrink-0 overflow-hidden transition-[width] [transition-duration:220ms] ease-[cubic-bezier(0.2,0,0,1)] motion-reduce:transition-none",
+                sidebarCollapsed
+                  ? "w-0"
+                  : "w-[clamp(17rem,29cqw,23rem)]",
+              )}
+            >
+              <div
+                className={cn(
+                  "h-full w-[clamp(17rem,29cqw,23rem)] overflow-y-auto border-l bg-card px-5 py-4 transition-opacity [transition-duration:150ms] ease-out motion-reduce:transition-none",
+                  sidebarCollapsed ? "opacity-0" : "opacity-100",
+                )}
+              >
+                {detailsSection}
+              </div>
             </div>
           )}
         </div>
@@ -701,11 +731,6 @@ export default function BookmarkPreview({
             className="mt-0 h-full overflow-y-auto bg-card px-4 py-3 data-[state=inactive]:hidden"
           >
             {detailsSection}
-            {isOwner && (
-              <div className="mt-3 border-t pt-3 max-sm:hidden">
-                <ActionBar bookmark={bookmark} />
-              </div>
-            )}
           </TabsContent>
         </Tabs>
         {/* A sibling of the tabs, so it takes its height from them and never */}
@@ -713,12 +738,13 @@ export default function BookmarkPreview({
         {(isOwner || navigation) && (
           <div
             className={cn(
-              "flex shrink-0 items-center border-t bg-card px-1 pb-[env(safe-area-inset-bottom)] sm:hidden",
-              navigation && isOwner ? "justify-between" : "justify-center",
+              "flex shrink-0 items-center border-t bg-card px-2 py-1 pb-[calc(0.25rem+env(safe-area-inset-bottom))]",
+              !isOwner && "sm:hidden",
+              navigation && isOwner ? "justify-between sm:justify-end" : "justify-center",
             )}
           >
             {navigation && (
-              <div className="flex items-center">
+              <div className="flex items-center sm:hidden">
                 <NavigationButtons navigation={navigation} />
               </div>
             )}

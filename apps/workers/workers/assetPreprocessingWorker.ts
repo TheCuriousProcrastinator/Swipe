@@ -41,6 +41,8 @@ import { AssetProcessorUnavailableError } from "./assetPreprocessing/common";
 import { workerStatsCounter } from "../metrics";
 import { withWorkerEventLog, withWorkerTracing } from "../workerTracing";
 import { localAssetProcessor } from "./assetPreprocessing/localAssetProcessor";
+import { saveImagePalette } from "./assetPreprocessing/imagePalette";
+import { enqueueImageIntelligence } from "./swipe/intelligenceStore";
 import { remoteAssetProcessor } from "./assetPreprocessing/remoteAssetProcessor";
 
 // The PDF parsing, PDF screenshots and OCR (but not the LLM OCR) happen on the
@@ -446,6 +448,20 @@ async function run(req: DequeuedJob<AssetPreprocessingRequest>) {
   let anythingChanged = false;
   switch (bookmark.asset.assetType) {
     case "image": {
+      // Record a durable pending job only. Cloud dispatch is host opt-in.
+      try {
+        enqueueImageIntelligence(bookmarkId, bookmark.asset.assetId);
+      } catch (error) {
+        job.abortSignal.throwIfAborted();
+        logger.warn(`[assetPreprocessing][${jobId}] Intelligence queue insertion failed: ${error instanceof Error ? error.name : "UnknownError"}`);
+      }
+      // Palette failure must not prevent existing OCR or capture workflows.
+      try {
+        await saveImagePalette(bookmarkId, bookmark.asset.assetId, asset, job.abortSignal);
+      } catch (error) {
+        job.abortSignal.throwIfAborted();
+        logger.warn(`[assetPreprocessing][${jobId}] Local palette extraction failed: ${error instanceof Error ? error.name : "UnknownError"}`);
+      }
       const extractedText = await extractAndSaveImageText(
         job,
         asset,

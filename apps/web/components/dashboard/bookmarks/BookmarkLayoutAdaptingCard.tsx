@@ -642,6 +642,9 @@ function GridView({
   // Masonry cards take the height of their content. Grid cards are all the same
   // height so they line up, which also rules out a smaller placeholder there.
   const isFixedHeight = layout === "grid";
+  const isMasonryLink =
+    layout === "masonry" &&
+    bookmark.content.type === BookmarkTypes.LINK;
   const naturalImage =
     layout === "masonry" &&
     bookmark.content.type === BookmarkTypes.ASSET &&
@@ -661,7 +664,18 @@ function GridView({
   const phoneImageClass = imageIsPlaceholder
     ? "max-sm:h-14 max-sm:min-h-0 max-sm:flex-none"
     : "max-sm:h-40 max-sm:flex-none";
-  const hasTitleLink = showTitle && !!title;
+  const hasTitleLink =
+    showTitle && !!title &&
+    (!naturalImage || !!bookmark.title?.trim());
+
+  const hasGalleryMetadata =
+    !naturalImage ||
+    hasTitleLink ||
+    !!content ||
+    !!note ||
+    !!footer ||
+    (showTags &&
+      (bookmark.tags.length > 0 || isBookmarkStillTagging(bookmark)));
   const hasNoteInFixedHeight = isFixedHeight && !!note;
 
   return (
@@ -671,7 +685,9 @@ function GridView({
         // The banner follows the card's width (a 2:1 box, kept between 7rem and
         // 14rem), so wide cards don't crop their image to a strip. cqw is the
         // masonry column's width, which is the card's.
-        "[--banner-h:clamp(7rem,50cqw,14rem)]",
+        isMasonryLink
+          ? "[--banner-h:clamp(7rem,66cqw,20rem)]"
+          : "[--banner-h:clamp(7rem,50cqw,14rem)]",
         className,
         // A banner, a two line title, a row of tags and the footer, and no more
         isFixedHeight && "h-[calc(var(--banner-h)+8.25rem)] max-sm:h-auto",
@@ -686,6 +702,7 @@ function GridView({
         <div
           className={cn(
             "w-full overflow-hidden",
+            naturalImage && "relative",
             naturalImage
               ? "shrink-0"
               : imageFillsCard
@@ -700,6 +717,11 @@ function GridView({
           )}
         >
           {img}
+          {naturalImage && (
+            <div className="absolute bottom-2 right-2 z-40 rounded-lg border border-border bg-background/90 shadow-sm backdrop-blur-sm transition-opacity duration-150 [@media(pointer:fine)]:sm:pointer-events-none [@media(pointer:fine)]:sm:opacity-0 [@media(pointer:fine)]:sm:group-hover:pointer-events-auto [@media(pointer:fine)]:sm:group-hover:opacity-100 [@media(pointer:fine)]:sm:group-focus-within:pointer-events-auto [@media(pointer:fine)]:sm:group-focus-within:opacity-100">
+              <BookmarkActionBar bookmark={bookmark} hideFavourite />
+            </div>
+          )}
         </div>
       ) : (
         <NoteTypeRow />
@@ -707,6 +729,8 @@ function GridView({
       <div
         className={cn(
           "flex min-h-0 flex-col gap-1 p-3 pb-1.5",
+          isMasonryLink && "gap-0.5 px-2.5 pt-2",
+          !hasGalleryMetadata && "hidden",
           !img && "pt-0",
           imageFillsCard ? "flex-initial" : "flex-1",
         )}
@@ -718,12 +742,14 @@ function GridView({
             // A note takes the title's second line and a little of the spacing,
             // so a same-height card still fits its tags
             hasNoteInFixedHeight && "sm:gap-1.5",
+            isMasonryLink && "gap-1",
           )}
         >
-          {showTitle && title && (
+          {hasTitleLink && title && (
             <div
               className={cn(
                 CARD_TITLE_CLASS,
+                isMasonryLink && "text-sm font-normal",
                 hasNoteInFixedHeight && "sm:line-clamp-1",
               )}
             >
@@ -736,7 +762,10 @@ function GridView({
             </div>
           )}
           {note && <NotePreview note={note} bookmarkId={bookmark.id} />}
-          {showTags && (
+          {showTags &&
+            (!naturalImage ||
+              bookmark.tags.length > 0 ||
+              isBookmarkStillTagging(bookmark)) && (
             <div
               className={cn(
                 "flex shrink-0 flex-wrap gap-1 overflow-hidden",
@@ -754,12 +783,20 @@ function GridView({
             </div>
           )}
         </div>
-        <BottomRow
-          footer={footer}
-          hideFavourite
-          hideDate={layout === "masonry"}
-          bookmark={bookmark}
-        />
+        {naturalImage ? (
+          footer && (
+            <div className={cn("min-w-0", CARD_META_CLASS)}>
+              {footer}
+            </div>
+          )
+        ) : (
+          <BottomRow
+            footer={footer}
+            hideFavourite
+            hideDate={layout === "masonry"}
+            bookmark={bookmark}
+          />
+        )}
       </div>
     </div>
   );

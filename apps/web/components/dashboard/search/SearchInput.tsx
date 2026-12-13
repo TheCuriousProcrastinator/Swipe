@@ -23,7 +23,11 @@ import {
   PopoverTrigger,
 } from "@/components/ui/popover";
 import { useClientConfig } from "@/lib/clientConfig";
-import { useDoBookmarkSearch } from "@/lib/hooks/bookmark-search";
+import {
+  hasPendingSearch,
+  SEARCH_INPUT_SYNC_EVENT,
+  useDoBookmarkSearch,
+} from "@/lib/hooks/bookmark-search";
 import { useTranslation } from "@/lib/i18n/client";
 import { cn } from "@/lib/utils";
 import { useQueryClient } from "@tanstack/react-query";
@@ -180,8 +184,33 @@ const SearchInput = React.forwardRef<
   useEffect(() => {
     if (!isInSearchPage) {
       setValue("");
+      return;
     }
-  }, [isInSearchPage]);
+
+    if (
+      !isComposing.current &&
+      !hasPendingSearch() &&
+      window.location.pathname === "/dashboard/search" &&
+      (new URLSearchParams(window.location.search).get("q") ?? "") ===
+        searchQuery
+    ) {
+      setValue(searchQuery);
+    }
+  }, [isInSearchPage, searchQuery]);
+
+  useEffect(() => {
+    const sync = (event: Event) => {
+      const query = (event as CustomEvent<string>).detail;
+      if (typeof query === "string") {
+        setValue(query);
+        setIsPopoverOpen(false);
+      }
+    };
+
+    window.addEventListener(SEARCH_INPUT_SYNC_EVENT, sync);
+    return () =>
+      window.removeEventListener(SEARCH_INPUT_SYNC_EVENT, sync);
+  }, []);
 
   const handleFocus = useCallback(() => {
     setIsPopoverOpen(true);

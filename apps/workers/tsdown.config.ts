@@ -5,6 +5,7 @@ export default defineConfig({
     "index.ts",
     "scripts/parseHtmlSubprocess.ts",
     "scripts/parsePdfSubprocess.ts",
+    "scripts/swipeIntelligence.ts",
   ],
   format: ["esm"],
   target: "node22",

@@ -92,12 +92,12 @@ function ListSelectorComponent({
         onWheel={(e) => e.stopPropagation()}
       >
         <Command>
-          <CommandInput placeholder="Search lists..." />
+          <CommandInput placeholder="Search collections..." />
           <CommandList>
             <CommandEmpty>
               {allPaths && allPaths.length === 0
-                ? "You don't currently have any lists."
-                : "No lists found."}
+                ? "You don't currently have any collections."
+                : "No collections found."}
             </CommandEmpty>
             <CommandGroup className="max-h-60 overflow-y-auto">
               {allPaths?.map((path) => {
@@ -130,7 +130,7 @@ function ListSelectorComponent({
 }
 
 function BookmarkListSingleSelector({
-  placeholder = "Select a list",
+  placeholder = "Select a collection",
   className,
   onChange,
   value,
@@ -178,7 +178,7 @@ function BookmarkListSingleSelector({
 }
 
 function BookmarkListMultiSelector({
-  placeholder = "Select lists",
+  placeholder = "Select collections",
   onChange,
   value,
   isPending,

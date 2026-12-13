@@ -18,71 +18,22 @@ import { useTranslation } from "@/lib/i18n/client";
 import { useInBookmarkGridStore } from "@/lib/store/useInBookmarkGridStore";
 import { useKeyboardNavigationStore } from "@/lib/store/useKeyboardNavigationStore";
 import { useProblemReportStore } from "@/lib/store/useProblemReportStore";
-import { cn } from "@/lib/utils";
 import {
   BookOpen,
   Bug,
   Keyboard,
-  Laptop,
   LogOut,
-  Moon,
   Paintbrush,
   Puzzle,
   Settings,
   Shield,
-  Sun,
-  SunMoon,
   Twitter,
 } from "lucide-react";
-import { useTheme } from "next-themes";
 
 import { useWhoAmI } from "@karakeep/shared-react/hooks/users";
 
 import { AdminNoticeBadge } from "../../admin/AdminNotices";
 import ReportProblemDialog from "../ReportProblemDialog";
-
-const THEME_OPTIONS = [
-  { value: "light", icon: Sun, label: "options.light_mode" },
-  { value: "dark", icon: Moon, label: "options.dark_mode" },
-  { value: "system", icon: Laptop, label: "options.system_mode" },
-] as const;
-
-function ThemeSelector() {
-  const { t } = useTranslation();
-  const { theme, setTheme } = useTheme();
-
-  return (
-    <div className="flex items-center justify-between gap-2 px-2 py-1 text-sm">
-      <div className="flex items-center gap-2">
-        <SunMoon className="size-4 text-muted-foreground" />
-        {t("options.theme")}
-      </div>
-      <div className="flex items-center gap-0.5 rounded-md bg-muted p-0.5">
-        {THEME_OPTIONS.map(({ value, icon: Icon, label }) => (
-          <DropdownMenuItem
-            key={value}
-            role="menuitemradio"
-            aria-checked={theme === value}
-            aria-label={t(label)}
-            title={t(label)}
-            // Keep the menu open so the change can be previewed
-            onSelect={(e) => {
-              e.preventDefault();
-              setTheme(value);
-            }}
-            className={cn(
-              "rounded px-2 py-1 focus:bg-background/60",
-              theme === value &&
-                "bg-background shadow-sm focus:bg-background [&_svg]:text-foreground",
-            )}
-          >
-            <Icon className="size-3.5" />
-          </DropdownMenuItem>
-        ))}
-      </div>
-    </div>
-  );
-}
 
 export default function SidebarProfileOptions() {
   const { t } = useTranslation();
@@ -130,7 +81,10 @@ export default function SidebarProfileOptions() {
           </Button>
         </DropdownMenuTrigger>
         <DropdownMenuContent
-          className="mr-2 min-w-64 p-2"
+          align="end"
+          sideOffset={8}
+          fadeOnly
+          className="min-w-64 p-2"
           onCloseAutoFocus={() => {
             // The menu focuses its trigger right after this, before the dialog
             // has rendered.
@@ -176,7 +130,6 @@ export default function SidebarProfileOptions() {
               {t("cleanups.cleanups")}
             </Link>
           </DropdownMenuItem>
-          <ThemeSelector />
           {inBookmarkGrid && (
             <DropdownMenuItem
               onSelect={openAfterMenuCloses(() => setShortcutsDialogOpen(true))}

@@ -51,12 +51,12 @@ export default function BookmarkPreviewDialogLayout({
     >
       <VisuallyHidden>
         <DialogHeader>
-          <DialogTitle>Preview</DialogTitle>
+          <DialogTitle>Element preview</DialogTitle>
         </DialogHeader>
       </VisuallyHidden>
       <DialogContent
         ref={contentRef}
-        className="h-[90%] max-w-[90%] overflow-hidden rounded-xl p-0 outline-none max-sm:h-dvh max-sm:w-full max-sm:max-w-full max-sm:rounded-none max-sm:border-0"
+        className="h-[94dvh] max-w-[96vw] overflow-hidden rounded-2xl p-0 outline-none max-sm:h-dvh max-sm:w-full max-sm:max-w-full max-sm:rounded-none max-sm:border-0"
         hideCloseBtn={true}
         // On the dialog itself, as its first link or button would show a tooltip.
         onOpenAutoFocus={(e) => {

@@ -1,71 +1,38 @@
-# Swipe - Vibe Coding Handoff
+# Swipe - Vibe Coding handoff
 
-## Project
-Cosmos-inspired creative swipe file based on Karakeep.
-
-- Repository: TheCuriousProcrastinator/Swipe
-- Branch: swipe/cosmos
-- Upstream baseline: v0.36.0 / 99bd9915
-- Iteration: gallery-r03
-- Docker image: swipe-local:0.36.0-gallery-r03
-- Development and deployment: local Mac server
+## Current checkpoint (2026-12-13)
+- Repository: TheCuriousProcrastinator/Swipe; default branch main; development branch swipe/cosmos.
+- This commit consolidates locally validated r04 through r10f.1 on top of r03 (0f2c3647e58ac2072f5ca05db36c78cd5b61abc2). Resolve the actual current commit with git rev-parse HEAD and verify remote HEAD before continuing.
+- Karakeep upstream v0.36.0 compatibility; local development image swipe-local:0.36.0-intelligence-r10f1. No new release or tag. Built and deployed on the local Mac server (Ninja). Checkout $HOME/Documents/Vibe Coding/Swipe; origin upstream is read-only, swipe is the fork push target.
+- Production Compose web service swipe-web-1, with separate Chrome and Meilisearch services. Web uses loopback port 3300. Existing SSD-backed data and deployment configuration are authoritative; never start with an absent SSD. Rollback checkpoint 20261213-150556 retains r10e.1 configuration and cold data backup. Do not restore database unnecessarily when rolling back an image-only change.
 
 ## Implemented
-- Natural image proportions in masonry view.
-- Larger and longer text previews.
-- Creation dates removed from masonry cards.
-- Swipe wordmark and initial browser branding.
-- Narrower sidebar and cleaner navigation.
-- Favorites in primary navigation.
-- Collections terminology.
-- Rounded search field.
-- Edge-to-edge dashboard layout.
-- Softer cards and increased gallery spacing.
-- Neutral light and dark backgrounds.
-- Backend, API and database schema unchanged.
-- Chrome crawler and Meilisearch preserved.
+- Image-first masonry, compact navigation, collapsible sidebar, neutral appearance and floating capture control. Collection gallery with covers and hierarchy view; manual/smart collections retain upstream semantics.
+- Multi-image/PDF batch capture (up to 20), common tags/manual collection, per-item checkpoints and recovery of uncertain creates; bulk collection add/move, tag add/remove and merge with partial-failure handling.
+- Immersive image viewer with fit/zoom/pan, keyboard navigation, collapsible details and preserved existing reader/PDF behavior. Formatted Markdown note preview, expansion and dedicated editor retain existing autosave. Compact palette swatches and collapsible Intelligence; personal tags, notes and collections remain separate from AI metadata.
+- Search visual filters for content types, tags, collections, favorite/archive and notes; advanced query syntax and pagination preserved. AI descriptions, keywords, creative insights and recognized text are searchable via existing search index, not attached as tags. Explicit keyword edits and promotion to personal tag supported; keyword edit refreshes index.
+- Additive SQLite migrations 0099 (swipeImagePalettes) and 0100 (swipeImageIntelligence); current asset ID and algorithm/prompt version protect against stale metadata. Deterministic local OKLab palette extraction (up to five colors) using sharp; no cloud calls for palettes. Core color matching functions exist but palette search UI is not implemented yet.
+- Image intelligence uses GPT-6.2 Sol via existing Hermes openai-codex authentication on the Mac host, with a dedicated fixed image-only prompt. No paid fallback, no local heavyweight models, no copied credentials into Docker, no personal tags/notes sent as prompt context. The worker CLI and host runner handle durable statuses, ownership safeguards, single-job lock, explicit retry, allowance checks, and search indexing after successful analysis. Unknown allowance fails closed; dispatch requires account-wide weekly remaining >91% and session remaining >15%. These are conservative shared-account guards, not a precise per-app quota meter. Existing legacy auto-tagging disabled; other upstream summarization behavior unchanged.
+- r10f.1 supports inventory, palette-backfill and analyze-library. Sequential backfill skips already successful, failed/uncertain and archived images for cloud analysis; archived images still receive local palettes. Multiple active owners block cloud backfill pending explicit scoping. Do not blindly retry interrupted or uncertain dispatches. Automatic cloud dispatch not yet installed; new images can be queued but are not automatically analyzed.
 
-## Validation
-- r03 exact tested source and live image verified.
-- r03 automated web tests passed.
-- Initial visual inspection completed.
-- Comprehensive interaction regression testing deferred.
-- r02 build and deployment reported successful.
-- r02 automated web suite rerun successfully.
-- Exact r02 source and live image verified.
-- Detailed manual regression coverage not recorded.
-- Next.js production compilation passed.
-- 103/103 automated tests passed across 10 test files.
-- Production Docker image built successfully.
-- Exact tested source files verified.
-- Live application healthy.
-- External HTTPS access verified.
+## Source and operational references
+- UI: apps/web/components/dashboard/{bookmarks,lists,preview,search,tags}, apps/web/lib/hooks/bookmark-search.ts.
+- Shared algorithms/contracts: packages/shared/swipe/{palette,intelligence,searchContent}.ts; DB schema and migrations in packages/db; owner-only tRPC router packages/trpc/routers/swipeIntelligence.ts.
+- Workers: apps/workers/workers/swipe/{intelligenceStore,libraryInventory}.ts, assetPreprocessing/imagePalette.ts, assetPreprocessing/paletteFromImage.ts, searchWorker.ts, inference/inferenceWorker.ts.
+- Host CLI: apps/workers/scripts/swipe-hermes/runner.py (preflight, inventory, status, palette-backfill, analyze-library, analyze-one, retry), vision_worker.py, runner_test.py; container CLI apps/workers/scripts/swipeIntelligence.ts. Inspect exact current source before using or changing commands. Host image identity guard must stay synchronized with deployed image. Hermes revision/runtime compatibility is pinned and checked by runner; do not change global Hermes configuration.
 
-## Rollback
-- Previous navigation-r02 image retained.
-- Previous gallery-r01 image retained for immediate rollback.
-- r02 pre-deployment cold backup created by deployment script.
-- Original upstream Docker image preserved.
-- Cold application data and configuration backup created.
-- Rollback identifier: 20261212-194821.
-
-## Outstanding
-- Manual visual and interaction validation.
-- Reboot and rollback execution testing.
-- Kopia backup verification.
-- Monitoring and cache bypass confirmation.
-- Mobile, browser extension and agent compatibility.
-
-## Development policy
-- Build and test locally before committing or pushing.
-- Upstream remote remains read-only.
-- No automatic deployments or updates.
-- GitHub Actions disabled.
-- Future workflows must be manual-dispatch only.
+## Local validation and live evidence
+- r10f.1: 210 automated tests passed (160 web, 25 shared, 7 tRPC, 11 worker, 7 host Python). Web, shared, tRPC and worker TypeScript checks passed, web/worker builds and complete aio production build passed. Exact local changed files matched web-r10f1 and workers-r10f1 builder sources. Live image and container health verified, HTTPS reachable, cold backup SQLite quick_check passed, no new schema migration in this increment. Prior 0099/0100 migrations were separately validated against actual DB copies before deployment.
+- Full existing-image backfill finished: 26/26 palettes, 26/26 AI analyses, 0 eligible, 0 running, 0 failed, 0 archived at completion. 25 new analyses saved and indexed, personal tags unchanged. Last observed account-wide weekly remaining 99%, session 95%; not attributable exclusively to Swipe. No need to rerun this completed backfill.
+- Manual visual inspection of redesigned detail/palette UI performed in part. Comprehensive manual search, keyword edit/promotion, batch/bulk interactions, mobile, extension, rollback/restore and backup verification remain deferred or unrecorded, not passed. No additional manual gate required for this authorized commit.
 
 ## Next steps
-1. Image-first cards with minimal metadata.
-2. Floating capture button and denser gallery.
-3. Collection and detail view redesign.
-4. Complete branding and collapsible sidebar.
-5. Preserve API compatibility.
+1. r10f.2: automatic single-worker host dispatch for newly queued images, with existing quota, backup, image identity and no-duplicate safeguards; safe lifecycle/startup and no busy looping. No automatic cloud retry for uncertain dispatch.
+2. r10f.3: AI settings, usage monitoring, explicit analyze/retry/pause controls, clear statuses.
+3. r10e.2: color filters across entire eligible library, multiple colors any/all, custom HEX, perceptual similarity and similar palette discovery; combine with text/tags/collections, no additional AI requests.
+4. r10g: extend intelligence to websites/PDF/text with explicit privacy and usage policy. r10h: semantic discovery after evaluating current search quality.
+
+## Development rules
+- Fetch origin and swipe, verify branch/HEAD and status. Local checkout and tested builder sources are authoritative for uncommitted work; GitHub is read-only until exact local builds/tests pass. Stop on unrelated edits. Never recreate local tested work via GitHub APIs.
+- Build and test in the Mac checkout, validate exact source, keep prior image and verified cold backup, deploy only after success. Verify live health and leave app running. Check SSD and backup/recovery state. Manual tests optional; record deferred tests accurately.
+- Commit exact tested files and update this handoff only when authorized. Push only the development branch to swipe, verify remote SHA. No automatic GitHub Actions, no release/tag push in ordinary development. Upstream workflow definitions remain unchanged; repository Actions were previously disabled. Do not enable or trigger them. Use skip-ci commit messages as extra protection; any future workflow changes must preserve manual-only policy and be locally validated if build-affecting.

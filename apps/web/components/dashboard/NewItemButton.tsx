@@ -45,18 +45,19 @@ function NewItemDialog() {
   // dialog is open (e.g. navigating to a page without a grid).
   useEffect(() => () => setOpen(false), [setOpen]);
 
-  const label = `${t("editor.new_item")} (${getOS() === "macos" ? "⌘" : "Ctrl"} + E)`;
+  const label = `${t("swipe.new_element", { defaultValue: "New element" })} (${getOS() === "macos" ? "⌘" : "Ctrl"} + E)`;
 
   return (
     <>
       <Tooltip delayDuration={100}>
         <TooltipTrigger asChild>
           <Button
-            variant="ghost"
-            aria-label={t("editor.new_item")}
+            variant="outline"
+            className="fixed bottom-[calc(1.5rem+env(safe-area-inset-bottom))] right-6 z-50 size-14 rounded-full border-0 bg-foreground p-0 text-background shadow-lg hover:bg-foreground/85 hover:text-background dark:bg-foreground dark:hover:bg-foreground/85"
+            aria-label={t("swipe.new_element", { defaultValue: "New element" })}
             onClick={() => setOpen(true)}
           >
-            <Plus className="size-[18px]" size={18} />
+            <Plus className="size-6" size={24} />
           </Button>
         </TooltipTrigger>
         <TooltipPortal>

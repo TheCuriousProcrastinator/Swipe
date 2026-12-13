@@ -1,0 +1,60 @@
+import { beforeEach, describe, expect, test } from "vitest";
+import { eq } from "drizzle-orm";
+import { users, bookmarks, bookmarkAssets, swipeImageIntelligence, swipeImagePalettes, tagsOnBookmarks } from "@karakeep/db/schema";
+import { BookmarkTypes } from "@karakeep/shared/types/bookmarks";
+import type { CustomTestContext } from "../testUtils";
+import { defaultBeforeEach, getTestQueueMocks } from "../testUtils";
+
+beforeEach<CustomTestContext>(defaultBeforeEach(true));
+const input = { bookmarkId: "image-test", assetId: "asset-test" };
+const result = { description: "A poster", keywords: ["poster", "dark humor"], creative_insight: "A joke", visible_text: "Hello" };
+async function seed(ctx: CustomTestContext, complete = true) {
+  const user = ctx.db.select().from(users).where(eq(users.email,"test1@test.com")).get()!;
+  await ctx.db.insert(bookmarks).values({ id: input.bookmarkId, userId:user.id, type:BookmarkTypes.ASSET });
+  await ctx.db.insert(bookmarkAssets).values({id:input.bookmarkId, assetId:input.assetId, assetType:"image"});
+  if (complete) {
+    await ctx.db.insert(swipeImageIntelligence).values({ ...input, model:"gpt-6.2-sol", promptVersion:1, status:"success", result, updatedAt:new Date(1000) });
+    await ctx.db.insert(swipeImagePalettes).values({...input, algorithmVersion:1, colors:[{hex:"#123456",proportion:1}]});
+  }
+  return ctx.apiCallers[0].swipeIntelligence;
+}
+describe("Swipe intelligence details", () => {
+  test<CustomTestContext>("returns the current asset's analysis and palette", async (ctx)=> {
+    const api=await seed(ctx); const data=await api.get(input);
+    expect(data.analysis?.result).toEqual(result); expect(data.palette).toEqual([{hex:"#123456",proportion:1}]);
+  });
+  test<CustomTestContext>("missing data stays missing", async (ctx)=> {
+    const api=await seed(ctx,false); expect(await api.get(input)).toEqual({analysis:null,palette:null});
+  });
+  test<CustomTestContext>("blocks unauthenticated and other users", async (ctx)=> {
+    await seed(ctx);
+    await expect(ctx.unauthedAPICaller.swipeIntelligence.get(input)).rejects.toMatchObject({code:"UNAUTHORIZED"});
+    await expect(ctx.apiCallers[1].swipeIntelligence.get(input)).rejects.toMatchObject({code:"NOT_FOUND"});
+    await expect(ctx.apiCallers[1].swipeIntelligence.updateKeywords({...input,updatedAt:new Date(1000),keywords:["other"]})).rejects.toMatchObject({code:"NOT_FOUND"});
+  });
+  test<CustomTestContext>("edits keywords only and protects tags", async (ctx)=> {
+    const api=await seed(ctx);
+    await ctx.apiCallers[0].bookmarks.updateTags({bookmarkId:input.bookmarkId,attach:[{tagName:"personal"}],detach:[]});
+    const before=ctx.db.select().from(tagsOnBookmarks).all();
+    await api.updateKeywords({...input,updatedAt:new Date(1000),keywords:[" New ","new"]});
+    const data=await api.get(input);
+    expect(data.analysis?.result).toEqual({...result,keywords:["new"]});
+    expect(getTestQueueMocks().triggerSearchReindex).toHaveBeenCalledWith(input.bookmarkId);
+    expect(ctx.db.select().from(tagsOnBookmarks).all()).toEqual(before);
+  });
+  test<CustomTestContext>("rejects stale edits", async (ctx)=> {
+    const api=await seed(ctx); await api.updateKeywords({...input,updatedAt:new Date(1000),keywords:[]});
+    await expect(api.updateKeywords({...input,updatedAt:new Date(1000),keywords:["old"]})).rejects.toMatchObject({code:"CONFLICT"});
+  });
+  test<CustomTestContext>("does not expose old metadata after asset replacement", async (ctx)=> {
+    const api=await seed(ctx); await ctx.db.update(bookmarkAssets).set({assetId:"replacement"}).where(eq(bookmarkAssets.id,input.bookmarkId));
+    await expect(api.get(input)).rejects.toMatchObject({code:"NOT_FOUND"});
+    expect(await api.get({...input,assetId:"replacement"})).toEqual({analysis:null,palette:null});
+  });
+  test<CustomTestContext>("explicit tag promotion uses the existing human tag path", async (ctx)=> {
+    const api=await seed(ctx);
+    await ctx.apiCallers[0].bookmarks.updateTags({bookmarkId:input.bookmarkId,attach:[{tagName:"dark humor"}],detach:[]});
+    expect(ctx.db.select().from(tagsOnBookmarks).all()).toMatchObject([{attachedBy:"human"}]);
+    expect((await api.get(input)).analysis?.result).toEqual(result);
+  });
+});

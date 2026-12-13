@@ -1,6 +1,7 @@
 "use client";
 
-import { Suspense, useEffect } from "react";
+import { Suspense, useEffect, useMemo } from "react";
+import SearchFilters from "@/components/dashboard/search/SearchFilters";
 import BookmarksGrid from "@/components/dashboard/bookmarks/BookmarksGrid";
 import BookmarksGridSkeleton from "@/components/dashboard/bookmarks/BookmarksGridSkeleton";
 import { useBookmarkSearch } from "@/lib/hooks/bookmark-search";
@@ -8,8 +9,21 @@ import { useInSearchPageStore } from "@/lib/store/useInSearchPageStore";
 import { useSortOrderStore } from "@/lib/store/useSortOrderStore";
 
 function SearchComp() {
-  const { data, error, hasNextPage, fetchNextPage, isFetchingNextPage } =
-    useBookmarkSearch();
+  const {
+    data,
+    error,
+    hasNextPage,
+    fetchNextPage,
+    isFetchingNextPage,
+    isPlaceholderData,
+  } = useBookmarkSearch();
+
+  const bookmarks = useMemo(
+    () => data?.pages.flatMap((page) => page.bookmarks) ?? [],
+    [data],
+  );
+
+  const loading = !data || isPlaceholderData;
 
   const { setInSearchPage } = useInSearchPageStore();
 
@@ -31,13 +45,33 @@ function SearchComp() {
   }
 
   return (
-    <div className="flex flex-col gap-3">
-      {data ? (
+    <div className="flex flex-col gap-5">
+      <div className="space-y-4">
+        <h1 className="text-2xl font-semibold tracking-tight">
+          Search
+        </h1>
+
+        <SearchFilters />
+
+        <p
+          role="status"
+          aria-live="polite"
+          className="text-[11px] text-muted-foreground/80"
+        >
+          {loading
+            ? "Searching..."
+            : hasNextPage
+              ? `${bookmarks.length} loaded`
+              : `${bookmarks.length} ${bookmarks.length === 1 ? "result" : "results"}`}
+        </p>
+      </div>
+
+      {!loading ? (
         <BookmarksGrid
           hasNextPage={hasNextPage}
           fetchNextPage={fetchNextPage}
           isFetchingNextPage={isFetchingNextPage}
-          bookmarks={data.pages.flatMap((b) => b.bookmarks)}
+          bookmarks={bookmarks}
           isSearch
         />
       ) : (

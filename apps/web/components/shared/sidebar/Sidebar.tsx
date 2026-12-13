@@ -18,7 +18,7 @@ export default async function Sidebar({
   const { t } = await useTranslation();
 
   return (
-    <aside className="flex h-[calc(100dvh-64px)] w-52 flex-col gap-4 px-3 py-4 xl:w-56">
+    <aside className="flex h-full w-52 flex-col gap-4 px-3 py-4 xl:w-56">
       <div>
         <ul className="space-y-1 text-sm">
           {items(t).map((item) => (

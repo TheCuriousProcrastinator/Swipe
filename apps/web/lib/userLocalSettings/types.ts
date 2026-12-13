@@ -8,11 +8,11 @@ export type BookmarksLayoutTypes = z.infer<typeof zBookmarkGridLayout>;
 export const zUserLocalSettings = z.object({
   bookmarkGridLayout: zBookmarkGridLayout.optional().default("masonry"),
   lang: z.string().optional().default("en"),
-  gridColumns: z.number().min(1).max(6).optional().default(3),
+  gridColumns: z.number().min(1).max(6).optional().default(5),
   showNotes: z.boolean().optional().default(false),
   showTags: z.boolean().optional().default(true),
   showTitle: z.boolean().optional().default(true),
-  showNewItemCard: z.boolean().optional().default(true),
+  showNewItemCard: z.boolean().optional().default(false),
   imageFit: z.enum(["cover", "contain"]).optional().default("cover"),
   sortOrder: z.enum(["asc", "desc"]).optional().default("desc"),
 });

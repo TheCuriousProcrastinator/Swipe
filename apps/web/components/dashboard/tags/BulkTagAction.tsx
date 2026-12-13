@@ -8,10 +8,12 @@ import { toast } from "@/components/ui/sonner";
 import { Toggle } from "@/components/ui/toggle";
 import useBulkTagActionsStore from "@/lib/bulkTagActions";
 import { useTranslation } from "@/lib/i18n/client";
-import { CheckCheck, Pencil, Trash2, X } from "lucide-react";
+import { CheckCheck, Combine, Pencil, Trash2, X } from "lucide-react";
 
 import { useDeleteTag } from "@karakeep/shared-react/hooks/tags";
 import { limitConcurrency } from "@karakeep/shared/concurrency";
+
+import BulkMergeTagsModal from "./BulkMergeTagsModal";
 
 const MAX_CONCURRENT_BULK_ACTIONS = 50;
 
@@ -28,6 +30,7 @@ export default function BulkTagAction() {
   } = useBulkTagActionsStore();
 
   const [isDeleteDialogOpen, setIsDeleteDialogOpen] = useState(false);
+  const [mergeOpen, setMergeOpen] = useState(false);
 
   useEffect(() => {
     return () => {
@@ -81,6 +84,11 @@ export default function BulkTagAction() {
       alwaysEnable: true,
     },
     {
+      name: "Merge selected tags",
+      icon: <Combine className="size-[18px]" />,
+      action: () => setMergeOpen(true),
+    },
+    {
       name: t("actions.delete"),
       icon: <Trash2 size={18} className="size-[18px]" color="red" />,
       action: () => setIsDeleteDialogOpen(true),
@@ -95,6 +103,13 @@ export default function BulkTagAction() {
 
   return (
     <div>
+      {mergeOpen && (
+        <BulkMergeTagsModal
+          selectedIds={selectedTagIds}
+          setOpen={setMergeOpen}
+          onMerged={() => setIsBulkEditEnabled(false)}
+        />
+      )}
       <ActionConfirmingDialog
         open={isDeleteDialogOpen}
         setOpen={setIsDeleteDialogOpen}
@@ -128,6 +143,7 @@ export default function BulkTagAction() {
           {actionList.map(({ name, icon, action, alwaysEnable }) => (
             <ButtonWithTooltip
               tooltip={name}
+              aria-label={name}
               disabled={!selectedTagIds.length && !alwaysEnable}
               delayDuration={100}
               variant="none"

@@ -507,6 +507,29 @@ export const bookmarkAssets = sqliteTable("bookmarkAssets", {
   sourceUrl: text("sourceUrl"),
 });
 
+// Local Swipe palette metadata, separate from AI and personal tags.
+export const swipeImagePalettes = sqliteTable("swipeImagePalettes", {
+  bookmarkId: text("bookmarkId").notNull().primaryKey()
+    .references(() => bookmarks.id, { onDelete: "cascade" }),
+  assetId: text("assetId").notNull(),
+  algorithmVersion: integer("algorithmVersion").notNull(),
+  colors: text("colors", { mode: "json" }).$type<{ hex: string; proportion: number }[]>().notNull(),
+});
+
+// AI-derived metadata, never stored in personal tags or notes.
+export const swipeImageIntelligence = sqliteTable("swipeImageIntelligence", {
+  bookmarkId: text("bookmarkId").notNull().primaryKey()
+    .references(() => bookmarks.id, { onDelete: "cascade" }),
+  assetId: text("assetId").notNull(),
+  model: text("model").notNull(),
+  promptVersion: integer("promptVersion").notNull(),
+  status: text("status", {enum:["pending","running","success","failure","uncertain"]}).notNull(),
+  requestId: text("requestId"),
+  result: text("result", {mode:"json"}).$type<{description:string;keywords:string[];creative_insight:string;visible_text:string}>(),
+  error: text("error"),
+  updatedAt: integer("updatedAt", {mode:"timestamp_ms"}).notNull(),
+});
+
 export const bookmarkTags = sqliteTable(
   "bookmarkTags",
   {

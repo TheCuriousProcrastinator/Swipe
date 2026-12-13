@@ -96,7 +96,11 @@ export function EditBookmarkDialog({
     bookmarkId: bookmark.id,
     summary: bookmark.summary,
     note: bookmark.note === null ? undefined : bookmark.note,
-    title: getBookmarkTitle(bookmark),
+    title:
+      bookmark.content.type === BookmarkTypes.ASSET &&
+      bookmark.content.assetType === "image"
+        ? bookmark.title
+        : getBookmarkTitle(bookmark),
     createdAt: bookmark.createdAt ?? new Date(),
     // Link specific defaults (only if bookmark is a link)
     url:
@@ -192,8 +196,13 @@ export function EditBookmarkDialog({
                     <FormLabel>{t("common.title")}</FormLabel>
                     <FormControl>
                       <Input
-                        placeholder="Bookmark title"
+                        placeholder="Element title"
                         {...field}
+                        name="swipe-element-title"
+                        autoComplete="off"
+                        data-1p-ignore
+                        data-lpignore="true"
+                        data-bwignore="true"
                         value={field.value ?? ""}
                       />
                     </FormControl>

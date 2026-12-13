@@ -1,0 +1,235 @@
+"use client";
+
+import { useEffect, useRef, useState } from "react";
+import Image from "next/image";
+import { Button } from "@/components/ui/button";
+import { cn } from "@/lib/utils";
+import { FileText, ImagePlus, X } from "lucide-react";
+import BatchCollectionPicker from "./BatchCollectionPicker";
+import { TagsEditor } from "./TagsEditor";
+
+import {
+  MAX_BATCH_FILES,
+  type BatchCapture,
+  type CaptureItem,
+} from "./useBatchCapture";
+
+function FilePreview({ item }: { item: CaptureItem }) {
+  const [url, setUrl] = useState<string | null>(null);
+  const [failed, setFailed] = useState(false);
+
+  useEffect(() => {
+    if (!item.file.type.startsWith("image/")) return;
+
+    const objectUrl = URL.createObjectURL(item.file);
+    setUrl(objectUrl);
+
+    return () => URL.revokeObjectURL(objectUrl);
+  }, [item.file]);
+
+  return (
+    <div className="relative flex aspect-square items-center justify-center overflow-hidden rounded-lg bg-muted">
+      {url && !failed ? (
+        <Image
+          alt=""
+          src={url}
+          unoptimized
+          fill
+          className="object-contain"
+          onError={() => setFailed(true)}
+        />
+      ) : (
+        <FileText className="size-7 text-muted-foreground" />
+      )}
+    </div>
+  );
+}
+
+export default function BatchCapturePanel({
+  batch,
+  dragging,
+  disabled,
+  onDone,
+}: {
+  batch: BatchCapture;
+  dragging: boolean;
+  disabled: boolean;
+  onDone: () => void;
+}) {
+  const inputRef = useRef<HTMLInputElement>(null);
+
+  const total = batch.items.length;
+  const saved = batch.items.filter((item) => item.status === "saved").length;
+  const failed = batch.items.filter(
+    (item) => item.status === "failed" || item.status === "uncertain",
+  ).length;
+
+  const processed = saved + failed;
+  const complete = total > 0 && saved === total;
+
+  return (
+    <div className="space-y-4">
+      <input
+        ref={inputRef}
+        type="file"
+        accept="image/*,application/pdf"
+        multiple
+        hidden
+        disabled={disabled || batch.started}
+        onChange={(event) => {
+          batch.enqueue(Array.from(event.currentTarget.files ?? []));
+          event.currentTarget.value = "";
+        }}
+      />
+
+      {!batch.started && (
+        <button
+          type="button"
+          disabled={disabled}
+          onClick={() => inputRef.current?.click()}
+          className={cn(
+            "flex w-full flex-col items-center gap-2 rounded-xl border border-dashed px-4 py-6 text-center text-sm transition-colors hover:bg-accent/50 disabled:opacity-50",
+            dragging
+              ? "border-foreground bg-accent"
+              : "border-border text-muted-foreground",
+          )}
+        >
+          <ImagePlus className="size-6" />
+          <span className="font-medium text-foreground">
+            Drop images or click to browse
+          </span>
+          <span>Up to {MAX_BATCH_FILES} images or PDFs per batch</span>
+        </button>
+      )}
+
+      {total > 0 && (
+        <>
+          <div className="flex items-center justify-between text-sm">
+            <span className="font-medium">
+              {total} {total === 1 ? "file" : "files"}
+            </span>
+            {!batch.started && (
+              <Button
+                type="button"
+                size="sm"
+                variant="ghost"
+                onClick={batch.reset}
+              >
+                Clear all
+              </Button>
+            )}
+          </div>
+
+          <div className="grid max-h-[35dvh] grid-cols-2 gap-3 overflow-y-auto p-1 sm:grid-cols-4">
+            {batch.items.map((item) => (
+              <div key={item.id} className="relative min-w-0">
+                <FilePreview item={item} />
+
+                {!batch.started && (
+                  <Button
+                    type="button"
+                    variant="secondary"
+                    size="icon-sm"
+                    aria-label={`Remove ${item.file.name}`}
+                    className="absolute right-1 top-1 rounded-full shadow-sm"
+                    onClick={() => batch.remove(item.id)}
+                  >
+                    <X className="size-4" />
+                  </Button>
+                )}
+
+                <p
+                  className="mt-1 truncate text-xs text-muted-foreground"
+                  title={item.file.name}
+                >
+                  {item.file.name}
+                </p>
+
+                {item.status !== "queued" && (
+                  <p className="text-xs font-medium">
+                    {item.status === "saved" ? "Saved" :
+                      item.status === "saving" ? "Saving..." :
+                      item.status === "uncertain" ? "Check required" :
+                      "Failed"}
+                  </p>
+                )}
+
+                {item.error && (
+                  <p className="break-words text-xs text-destructive">
+                    {item.error}
+                  </p>
+                )}
+              </div>
+            ))}
+          </div>
+
+          <div className="space-y-2">
+            <p className="text-sm font-medium">
+              Shared tags (optional)
+            </p>
+            <TagsEditor
+              tags={batch.tags}
+              disabled={batch.started}
+              placeholder="Search or create tags..."
+              onAttach={batch.addTag}
+              onDetach={({ tagName }) => batch.removeTag(tagName)}
+            />
+            {!batch.started && (
+              <p className="text-xs text-muted-foreground">
+                Select a suggestion or press Enter to add a tag.
+              </p>
+            )}
+          </div>
+
+          <div className="space-y-2">
+            <p className="text-sm font-medium">
+              Collection (optional)
+            </p>
+            <BatchCollectionPicker
+              collections={batch.collections}
+              value={batch.collectionId}
+              disabled={batch.started}
+              onChange={batch.setCollectionId}
+            />
+            <p className="text-xs text-muted-foreground">
+              Smart collections are filled automatically by their rules.
+            </p>
+          </div>
+
+          {batch.started && (
+            <div className="space-y-2" aria-live="polite">
+              <p className="text-sm">
+                {saved} of {total} saved
+                {failed > 0 && ` · ${failed} need attention`}
+              </p>
+              <progress
+                aria-label="Batch upload progress"
+                className="h-2 w-full accent-foreground"
+                max={total}
+                value={processed}
+              />
+            </div>
+          )}
+
+          <Button
+            type="button"
+            disabled={disabled || batch.saving}
+            className="w-full bg-foreground text-background hover:bg-foreground/85"
+            onClick={() => {
+              if (complete) onDone();
+              else void batch.saveAll();
+            }}
+          >
+            {complete
+              ? "Done"
+              : batch.saving
+                ? "Saving..."
+                : batch.started
+                  ? "Retry remaining"
+                  : `Save all (${total})`}
+          </Button>
+        </>
+      )}
+    </div>
+  );
+}

@@ -14,7 +14,7 @@ export async function generateMetadata(props: {
   try {
     const list = await api.lists.get({ listId: params.listId });
     return {
-      title: `${list.name} | Karakeep`,
+      title: `${list.name} | Swipe`,
     };
   } catch (e) {
     if (e instanceof TRPCError && e.code === "NOT_FOUND") {
@@ -60,7 +60,7 @@ export default async function ListPage(props: {
           listId: list.id,
           archived: !includeArchived ? false : undefined,
         }}
-        showDivider={true}
+        showDivider={false}
         showEditorCard={list.type === "manual" && canEdit}
         header={<ListHeader initialData={list} />}
       />

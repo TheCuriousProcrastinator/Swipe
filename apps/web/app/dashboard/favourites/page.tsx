@@ -1,6 +1,8 @@
 import type { Metadata } from "next";
 import Bookmarks from "@/components/dashboard/bookmarks/Bookmarks";
+import { PageHeader } from "@/components/ui/page-header";
 import { useTranslation } from "@/lib/i18n/server";
+import { Heart } from "lucide-react";
 
 export async function generateMetadata(): Promise<Metadata> {
   // oxlint-disable-next-line rules-of-hooks
@@ -14,9 +16,10 @@ export default async function FavouritesBookmarkPage() {
   return (
     <Bookmarks
       header={
-        <div className="flex items-center justify-between">
-          <p className="text-2xl">⭐️ Favourites</p>
-        </div>
+        <PageHeader
+          title="Favourites"
+          icon={<Heart aria-hidden="true" className="text-foreground" />}
+        />
       }
       query={{ favourited: true }}
       showDivider={true}

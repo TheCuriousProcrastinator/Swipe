@@ -175,7 +175,7 @@ export default function BulkBookmarksAction() {
       hidden: !isBulkEditEnabled,
     },
     {
-      name: t("actions.remove_from_list"),
+      name: "Remove from collection",
       icon: <ListMinus size={18} className="size-[18px]" />,
       action: () => setIsRemoveFromListDialogOpen(true),
       isPending: removeBookmarkFromListMutator.isPending,
@@ -187,7 +187,7 @@ export default function BulkBookmarksAction() {
           withinListContext.userRole !== "owner"),
     },
     {
-      name: t("actions.add_to_list"),
+      name: "Organize collections",
       icon: <List size={18} className="size-[18px]" />,
       action: () => setManageListsModalOpen(true),
       isPending: false,
@@ -248,12 +248,14 @@ export default function BulkBookmarksAction() {
     },
     {
       name: isEverythingSelected()
-        ? t("actions.unselect_all")
-        : t("actions.select_all"),
+        ? "Deselect all"
+        : "Select all loaded elements",
       icon: (
         <p className="flex items-center gap-2">
-          ( <CheckCheck size={18} className="size-[18px]" />{" "}
-          {selectedBookmarks.length} )
+          <CheckCheck size={18} className="size-[18px]" />
+          <span className="text-xs tabular-nums">
+            {selectedBookmarks.length} selected
+          </span>
         </p>
       ),
       action: () =>
@@ -361,11 +363,11 @@ export default function BulkBookmarksAction() {
       <ActionConfirmingDialog
         open={isRemoveFromListDialogOpen}
         setOpen={setIsRemoveFromListDialogOpen}
-        title={"Remove Bookmarks from List"}
+        title={"Remove elements from collection"}
         description={
           <p>
-            Are you sure you want to remove {selectedBookmarks.length} bookmarks
-            from this list?
+            Remove {selectedBookmarks.length} elements from this collection?
+            The elements themselves will not be deleted.
           </p>
         }
         actionButton={() => (
@@ -379,16 +381,27 @@ export default function BulkBookmarksAction() {
           </ActionButton>
         )}
       />
-      <BulkManageListsModal
-        bookmarkIds={selectedBookmarks.map((b) => b.id)}
-        open={manageListsModal}
-        setOpen={setManageListsModalOpen}
-      />
-      <BulkTagModal
-        bookmarkIds={selectedBookmarks.map((b) => b.id)}
-        open={bulkTagModal}
-        setOpen={setBulkTagModalOpen}
-      />
+      {manageListsModal && (
+        <BulkManageListsModal
+          bookmarkIds={selectedBookmarks.map((b) => b.id)}
+          open={manageListsModal}
+          setOpen={setManageListsModalOpen}
+          moveFrom={
+            withinListContext?.type === "manual" &&
+            (withinListContext.userRole === "owner" ||
+              withinListContext.userRole === "editor")
+              ? withinListContext
+              : undefined
+          }
+        />
+      )}
+      {bulkTagModal && (
+        <BulkTagModal
+          bookmarkIds={selectedBookmarks.map((b) => b.id)}
+          open={bulkTagModal}
+          setOpen={setBulkTagModalOpen}
+        />
+      )}
       {portalContainer && isBulkEditEnabled && !isModalOpen
         ? createPortal(
             <div className="fixed inset-x-3 bottom-[calc(env(safe-area-inset-bottom)+0.75rem)] z-[70] sm:bottom-6 sm:left-1/2 sm:right-auto sm:w-max sm:max-w-[calc(100vw-2rem)] sm:-translate-x-1/2">

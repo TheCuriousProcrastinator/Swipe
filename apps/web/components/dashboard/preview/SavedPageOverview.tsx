@@ -67,10 +67,10 @@ export default function SavedPageOverview({
 
   return (
     <div className="h-full overflow-y-auto">
-      <div className="mx-auto w-full max-w-3xl px-4 pb-10 pt-16 sm:px-8 sm:pt-20">
-        <article className="w-full overflow-hidden rounded-xl border bg-card shadow-sm">
+      <div className="mx-auto w-full max-w-5xl px-4 pb-10 pt-6 sm:px-8 sm:pt-8">
+        <article className="w-full overflow-hidden rounded-2xl bg-card">
           {image ? (
-            <div className="relative aspect-[16/7] max-h-72 w-full overflow-hidden border-b bg-muted/40">
+            <div className="relative aspect-[16/10] max-h-[60dvh] w-full overflow-hidden rounded-t-2xl bg-muted/40">
               <Image
                 src={image.url}
                 alt=""
@@ -103,7 +103,7 @@ export default function SavedPageOverview({
             </div>
 
             <div className="flex flex-nowrap items-center gap-2">
-              <Button asChild size="sm" className="max-sm:h-11 sm:hidden">
+              <Button asChild size="sm" className="max-sm:h-11">
                 <Link href={link.url} target="_blank" rel="noopener noreferrer">
                   <ExternalLink className="size-4" />
                   {t("preview.view_original")}

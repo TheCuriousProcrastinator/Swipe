@@ -24,6 +24,9 @@ export const MultiTagSelector = React.memo(function MultiTagSelector({
             ? "border-primary/40 bg-primary/10 text-foreground dark:border-primary/50 dark:bg-primary/15"
             : "border-border bg-secondary/60 text-foreground hover:border-foreground/15 hover:bg-secondary dark:border-white/[0.06] dark:bg-white/[0.04] dark:hover:border-white/[0.12] dark:hover:bg-white/[0.08]",
         )}
+        type="button"
+        aria-pressed={isSelected}
+        aria-label={`${name}, ${count} elements`}
         data-id={id}
         onClick={() => toggleTag(id)}
       >

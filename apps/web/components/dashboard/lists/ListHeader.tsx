@@ -59,13 +59,13 @@ export default function ListHeader({
   }
 
   return (
-    <div className="flex items-start justify-between gap-4">
+    <div className="mb-4 flex items-start justify-between gap-4 py-3">
       <div className="flex min-w-0 flex-1 items-start gap-4">
         <span className="flex size-16 shrink-0 items-center justify-center rounded-2xl bg-muted text-4xl">
           {list.icon}
         </span>
         <div className="min-w-0 flex-1">
-          <h1 className="truncate text-2xl font-semibold leading-tight">
+          <h1 className="break-words text-3xl font-semibold leading-tight tracking-tight sm:text-4xl">
             {list.name}
           </h1>
           {list.description && (
@@ -90,7 +90,7 @@ export default function ListHeader({
                       className="inline-flex cursor-help items-center gap-1 transition-colors hover:text-foreground"
                     >
                       <Sparkles className="size-3.5" />
-                      {t("lists.smart_list")}
+                      {t("swipe.smart_collection", { defaultValue: "Smart collection" })}
                     </button>
                   }
                 />

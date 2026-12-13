@@ -19,7 +19,10 @@ import { tagsAppRouter } from "./tags";
 import { usersAppRouter } from "./users";
 import { webhooksAppRouter } from "./webhooks";
 
+import { swipeIntelligenceRouter } from "./swipeIntelligence";
+
 export const appRouter = router({
+  swipeIntelligence: swipeIntelligenceRouter,
   bookmarks: bookmarksAppRouter,
   apiKeys: apiKeysAppRouter,
   users: usersAppRouter,

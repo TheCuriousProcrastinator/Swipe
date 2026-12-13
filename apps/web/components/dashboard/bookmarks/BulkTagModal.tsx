@@ -1,101 +1,29 @@
-import { useState } from "react";
-import { ActionButtonWithTooltip } from "@/components/ui/action-button";
+"use client";
+
+import { useRef, useState } from "react";
+import { ActionButton } from "@/components/ui/action-button";
+import { Button } from "@/components/ui/button";
 import {
   Dialog,
   DialogBody,
   DialogContent,
+  DialogDescription,
+  DialogFooter,
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
 import LoadingSpinner from "@/components/ui/spinner";
-import { toast } from "@/components/ui/sonner";
-import { useTranslation } from "@/lib/i18n/client";
-import { useQueries } from "@tanstack/react-query";
-import { Plus, X } from "lucide-react";
+import { useQueries, useQueryClient } from "@tanstack/react-query";
+import { toast } from "sonner";
 
 import { useUpdateBookmarkTags } from "@karakeep/shared-react/hooks/bookmarks";
 import { useTRPC } from "@karakeep/shared-react/trpc";
-import { limitConcurrency } from "@karakeep/shared/concurrency";
-import { ZBookmark } from "@karakeep/shared/types/bookmarks";
-import { ZBookmarkTags } from "@karakeep/shared/types/tags";
+import type { ZBookmark } from "@karakeep/shared/types/bookmarks";
+import type { ZBookmarkTags } from "@karakeep/shared/types/tags";
 
-import { useFocusTagInputOnOpen } from "./TagModal";
+import { runOrganizationBatch } from "./bulkOrganization";
 import { TagsEditor } from "./TagsEditor";
-
-const TAG_ROW_BUTTON_CLASS =
-  "size-8 shrink-0 text-muted-foreground hover:text-foreground focus-visible:ring-[3px] max-sm:size-11 [@media(pointer:coarse)]:size-11";
-
-function TagRow({
-  name,
-  count,
-  total,
-  onAddToAll,
-  onRemove,
-}: {
-  name: string;
-  count: number;
-  total: number;
-  onAddToAll: () => Promise<void>;
-  onRemove: () => Promise<void>;
-}) {
-  const { t } = useTranslation();
-  const [pending, setPending] = useState<"add" | "remove" | null>(null);
-  const run = async (action: "add" | "remove", work: () => Promise<void>) => {
-    setPending(action);
-    try {
-      await work();
-    } finally {
-      setPending(null);
-    }
-  };
-  const addLabel = t("dialogs.bookmarks.bulk_tag_add_to_all", { name });
-  const removeLabel = t("tags.remove_named", { name });
-  return (
-    <li className="flex min-h-9 items-center gap-2 rounded-sm pl-2 hover:bg-accent/50">
-      <span className="min-w-0 truncate text-sm">{name}</span>
-      <span aria-hidden className="shrink-0 text-muted-foreground">
-        ·
-      </span>
-      <span className="shrink-0 text-sm tabular-nums text-muted-foreground">
-        {t("dialogs.bookmarks.bulk_tag_count", { count, total })}
-      </span>
-      <div className="ml-auto flex shrink-0 items-center">
-        {count < total && (
-          <ActionButtonWithTooltip
-            tooltip={addLabel}
-            aria-label={addLabel}
-            delayDuration={300}
-            type="button"
-            variant="ghost"
-            size="none"
-            className={TAG_ROW_BUTTON_CLASS}
-            loading={pending === "add"}
-            disabled={pending !== null}
-            spinner={<LoadingSpinner className="size-4" />}
-            onClick={() => run("add", onAddToAll)}
-          >
-            <Plus className="size-4" />
-          </ActionButtonWithTooltip>
-        )}
-        <ActionButtonWithTooltip
-          tooltip={removeLabel}
-          aria-label={removeLabel}
-          delayDuration={300}
-          type="button"
-          variant="ghost"
-          size="none"
-          className={TAG_ROW_BUTTON_CLASS}
-          loading={pending === "remove"}
-          disabled={pending !== null}
-          spinner={<LoadingSpinner className="size-4" />}
-          onClick={() => run("remove", onRemove)}
-        >
-          <X className="size-4" />
-        </ActionButtonWithTooltip>
-      </div>
-    </li>
-  );
-}
+import { useFocusTagInputOnOpen } from "./TagModal";
 
 export default function BulkTagModal({
   bookmarkIds,
@@ -106,157 +34,216 @@ export default function BulkTagModal({
   open: boolean;
   setOpen: (open: boolean) => void;
 }) {
-  const { t } = useTranslation();
   const api = useTRPC();
+  const queryClient = useQueryClient();
   const focusTagInput = useFocusTagInputOnOpen();
+
+  const [ids] = useState(() => [...new Set(bookmarkIds)]);
+  const running = useRef(false);
+  const [busy, setBusy] = useState(false);
+  const [progress, setProgress] = useState("");
+
   const results = useQueries({
-    queries: bookmarkIds.map((id) =>
-      api.bookmarks.getBookmark.queryOptions({ bookmarkId: id }),
+    queries: ids.map((bookmarkId) =>
+      api.bookmarks.getBookmark.queryOptions({ bookmarkId }),
     ),
   });
 
-  const bookmarks = results
-    .map((r) => r.data)
-    .filter((b): b is ZBookmark => !!b);
+  const selected = results
+    .map((result) => result.data)
+    .filter((bookmark): bookmark is ZBookmark => !!bookmark);
 
-  const { mutateAsync } = useUpdateBookmarkTags({
-    onError: (err) => {
-      if (err.data?.code == "BAD_REQUEST") {
-        if (err.data.zodError) {
-          toast({
-            variant: "destructive",
-            description: Object.values(err.data.zodError.fieldErrors)
-              .flat()
-              .join("\n"),
-          });
-        } else {
-          toast({
-            variant: "destructive",
-            description: err.message,
-          });
-        }
+  const loading = results.some((result) => result.isPending);
+  const loadFailed =
+    results.some((result) => result.isError) ||
+    (!loading && selected.length !== ids.length);
+
+  const { mutateAsync } = useUpdateBookmarkTags({ retry: false });
+
+  async function changeTag(
+    action: "add" | "remove",
+    tag: { tagName: string; tagId?: string },
+  ) {
+    if (running.current || loading || loadFailed) return;
+    if (action === "remove" && !tag.tagId) return;
+
+    running.current = true;
+    setBusy(true);
+    setProgress(`Processing 0 of ${ids.length}`);
+
+    try {
+      const result = await runOrganizationBatch(
+        ids,
+        (bookmarkId) =>
+          mutateAsync({
+            bookmarkId,
+            attach:
+              action === "add"
+                ? [tag.tagId
+                    ? { tagId: tag.tagId }
+                    : { tagName: tag.tagName }]
+                : [],
+            detach:
+              action === "remove" && tag.tagId
+                ? [{ tagId: tag.tagId }]
+                : [],
+          }),
+        (done, total) => {
+          setProgress(`Processing ${done} of ${total}`);
+        },
+      );
+
+      await Promise.allSettled([
+        queryClient.invalidateQueries(
+          api.bookmarks.getBookmark.pathFilter(),
+        ),
+        queryClient.invalidateQueries(
+          api.bookmarks.getBookmarks.pathFilter(),
+        ),
+        queryClient.invalidateQueries(
+          api.bookmarks.searchBookmarks.pathFilter(),
+        ),
+      ]);
+
+      const message =
+        `${result.succeeded.length} of ${ids.length} updated`;
+
+      setProgress(
+        result.failed.length
+          ? `${message}. ${result.failed.length} unconfirmed.`
+          : `${message}.`,
+      );
+
+      if (result.failed.length) {
+        toast.error(
+          "Some updates could not be confirmed. Review the tag counts before retrying.",
+        );
       } else {
-        toast({
-          variant: "destructive",
-          title: t("common.something_went_wrong"),
-        });
+        toast.success(`${tag.tagName}: ${message}`);
       }
-    },
-  });
-
-  const onAttach = async (tag: { tagName: string; tagId?: string }) => {
-    const results = await Promise.allSettled(
-      limitConcurrency(
-        bookmarkIds.map(
-          (id) => () =>
-            mutateAsync({
-              bookmarkId: id,
-              attach: [tag],
-              detach: [],
-            }),
-        ),
-        50,
-      ),
-    );
-    const successes = results.filter((r) => r.status == "fulfilled").length;
-    toast({
-      description: t("toasts.bookmarks.bulk_tag_added", {
-        tag: tag.tagName,
-        count: successes,
-      }),
-    });
-  };
-
-  const onDetach = async ({
-    tagId,
-    tagName,
-  }: {
-    tagId: string;
-    tagName: string;
-  }) => {
-    const results = await Promise.allSettled(
-      limitConcurrency(
-        bookmarkIds.map(
-          (id) => () =>
-            mutateAsync({
-              bookmarkId: id,
-              attach: [],
-              detach: [{ tagId }],
-            }),
-        ),
-        50,
-      ),
-    );
-    const successes = results.filter((r) => r.status == "fulfilled").length;
-    toast({
-      description: t("toasts.bookmarks.bulk_tag_removed", {
-        tag: tagName,
-        count: successes,
-      }),
-    });
-  };
-
-  // Every tag on the selection, with the ones most of it has first
-  const tagCounts = new Map<string, { tag: ZBookmarkTags; count: number }>();
-  for (const tag of bookmarks.flatMap((b) => b.tags)) {
-    const row = tagCounts.get(tag.id);
-    tagCounts.set(tag.id, { tag, count: (row?.count ?? 0) + 1 });
+    } finally {
+      running.current = false;
+      setBusy(false);
+    }
   }
-  const rows = [...tagCounts.values()].sort(
-    (a, b) => b.count - a.count || a.tag.name.localeCompare(b.tag.name),
+
+  const counts = new Map<
+    string,
+    { tag: ZBookmarkTags; count: number }
+  >();
+
+  for (const bookmark of selected) {
+    for (const tag of bookmark.tags) {
+      counts.set(tag.id, {
+        tag,
+        count: (counts.get(tag.id)?.count ?? 0) + 1,
+      });
+    }
+  }
+
+  const rows = [...counts.values()].sort(
+    (a, b) =>
+      b.count - a.count ||
+      a.tag.name.localeCompare(b.tag.name),
   );
-  const isLoading = results.some((r) => r.isPending);
 
   return (
-    <Dialog open={open} onOpenChange={setOpen}>
-      <DialogContent className="sm:max-w-md" {...focusTagInput}>
+    <Dialog
+      open={open}
+      onOpenChange={(next) => {
+        if (!running.current) setOpen(next);
+      }}
+    >
+      <DialogContent
+        className="sm:max-w-lg"
+        hideCloseBtn={busy}
+        {...focusTagInput}
+      >
         <DialogHeader>
-          <DialogTitle>
-            {t("dialogs.bookmarks.bulk_edit_tags_title", {
-              count: bookmarkIds.length,
-            })}
-          </DialogTitle>
+          <DialogTitle>Edit tags for {ids.length} elements</DialogTitle>
+          <DialogDescription>
+            Add a tag to every selected element, or remove an existing tag.
+          </DialogDescription>
         </DialogHeader>
+
         <TagsEditor
           tags={[]}
           addOnly
-          onAttach={onAttach}
-          onDetach={onDetach}
           variant="inline"
+          disabled={busy || loading || loadFailed}
+          onAttach={(tag) => void changeTag("add", tag)}
+          onDetach={(tag) => void changeTag("remove", tag)}
         />
-        {/* Tall enough for the list of tags to add, which opens over this rather
-            than spilling out of the dialog */}
-        <DialogBody className="h-80 max-h-[50dvh] flex-none">
-          <h3 className="px-2 pb-1 text-xs font-medium text-muted-foreground">
-            {t("dialogs.bookmarks.bulk_tags_of_selection")}
-          </h3>
-          {isLoading ? (
-            <div className="flex justify-center py-6">
-              <LoadingSpinner className="size-4" />
-            </div>
+
+        <DialogBody className="h-72 max-h-[45dvh] flex-none">
+          {loading ? (
+            <LoadingSpinner className="mx-auto my-6 size-5" />
+          ) : loadFailed ? (
+            <p className="py-4 text-sm text-destructive">
+              Some elements could not be loaded. Close and reopen the editor.
+            </p>
           ) : rows.length === 0 ? (
-            <p className="px-2 py-1 text-sm text-muted-foreground">
-              {t("dialogs.bookmarks.bulk_tags_none")}
+            <p className="py-4 text-sm text-muted-foreground">
+              No tags on the selected elements.
             </p>
           ) : (
-            <ul>
+            <div className="divide-y">
               {rows.map(({ tag, count }) => (
-                <TagRow
+                <div
                   key={tag.id}
-                  name={tag.name}
-                  count={count}
-                  total={bookmarkIds.length}
-                  onAddToAll={() =>
-                    onAttach({ tagName: tag.name, tagId: tag.id })
-                  }
-                  onRemove={() =>
-                    onDetach({ tagId: tag.id, tagName: tag.name })
-                  }
-                />
+                  className="flex min-h-12 items-center gap-3 py-2"
+                >
+                  <div className="min-w-0 flex-1">
+                    <p className="truncate text-sm font-medium">
+                      {tag.name}
+                    </p>
+                    <p className="text-xs text-muted-foreground">
+                      {count} of {ids.length} elements
+                    </p>
+                  </div>
+                  {count < ids.length && (
+                    <ActionButton
+                      size="sm"
+                      variant="outline"
+                      loading={false}
+                      disabled={busy}
+                      onClick={() => void changeTag("add", {
+                        tagId: tag.id,
+                        tagName: tag.name,
+                      })}
+                    >
+                      Add to all
+                    </ActionButton>
+                  )}
+                  <ActionButton
+                    size="sm"
+                    variant="ghost"
+                    loading={false}
+                    disabled={busy}
+                    onClick={() => void changeTag("remove", {
+                      tagId: tag.id,
+                      tagName: tag.name,
+                    })}
+                  >
+                    Remove
+                  </ActionButton>
+                </div>
               ))}
-            </ul>
+            </div>
           )}
         </DialogBody>
+
+        {progress && (
+          <p role="status" className="text-xs text-muted-foreground">
+            {progress}
+          </p>
+        )}
+
+        <DialogFooter>
+          <Button disabled={busy} onClick={() => setOpen(false)}>
+            Done
+          </Button>
+        </DialogFooter>
       </DialogContent>
     </Dialog>
   );

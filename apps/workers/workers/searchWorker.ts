@@ -1,8 +1,9 @@
-import { eq } from "drizzle-orm";
+import { and, eq } from "drizzle-orm";
 
 import type { ZSearchIndexingRequest } from "@karakeep/shared-server";
 import { db } from "@karakeep/db";
-import { bookmarks } from "@karakeep/db/schema";
+import { bookmarks, swipeImageIntelligence } from "@karakeep/db/schema";
+import { imageSearchContent } from "@karakeep/shared/swipe/searchContent";
 import {
   addLogFields,
   SearchIndexingQueue,
@@ -61,7 +62,7 @@ export class SearchIndexingWorker {
   }
 }
 
-async function runIndex(
+export async function runIndex(
   searchClient: SearchIndexClient,
   bookmarkId: string,
   batch: boolean,
@@ -87,6 +88,13 @@ async function runIndex(
     return;
   }
 
+  const ai = bookmark.asset?.assetType === "image"
+    ? db.select().from(swipeImageIntelligence).where(and(
+        eq(swipeImageIntelligence.bookmarkId, bookmark.id),
+        eq(swipeImageIntelligence.assetId, bookmark.asset.assetId),
+        eq(swipeImageIntelligence.status, "success"),
+      )).get()
+    : undefined;
   const document: BookmarkSearchDocument = {
     id: bookmark.id,
     userId: bookmark.userId,
@@ -107,7 +115,7 @@ async function runIndex(
       : {}),
     ...(bookmark.asset
       ? {
-          content: bookmark.asset.content,
+          content: imageSearchContent(bookmark.asset.content, ai?.result),
           metadata: bookmark.asset.metadata,
         }
       : {}),

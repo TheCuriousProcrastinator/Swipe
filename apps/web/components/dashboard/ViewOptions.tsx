@@ -19,13 +19,9 @@ import {
 import { Label } from "@/components/ui/label";
 import { Slider } from "@/components/ui/slider";
 import { Switch } from "@/components/ui/switch";
-import {
-  Tooltip,
-  TooltipContent,
-  TooltipPortal,
-  TooltipTrigger,
-} from "@/components/ui/tooltip";
 import { useTranslation } from "@/lib/i18n/client";
+import { cn } from "@/lib/utils";
+import { useTheme } from "next-themes";
 import {
   useBookmarkDisplaySettings,
   useBookmarkLayout,
@@ -48,6 +44,10 @@ import {
   LayoutGrid,
   LayoutList,
   List,
+  Laptop,
+  Moon,
+  Sun,
+  SunMoon,
   LucideIcon,
   NotepadText,
   Settings,
@@ -64,7 +64,54 @@ const iconMap: Record<LayoutType, LucideIcon> = {
   compact: List,
 };
 
-export default function ViewOptions() {
+const THEME_OPTIONS = [
+  { value: "light", icon: Sun, label: "options.light_mode" },
+  { value: "dark", icon: Moon, label: "options.dark_mode" },
+  { value: "system", icon: Laptop, label: "options.system_mode" },
+] as const;
+
+function ThemeSelector() {
+  const { t } = useTranslation();
+  const { theme, setTheme } = useTheme();
+
+  return (
+    <div className="flex items-center justify-between gap-2 px-2 py-1 text-sm">
+      <div className="flex items-center gap-2">
+        <SunMoon className="size-4 text-muted-foreground" />
+        {t("options.theme")}
+      </div>
+      <div className="flex items-center gap-0.5 rounded-md bg-muted p-0.5">
+        {THEME_OPTIONS.map(({ value, icon: Icon, label }) => (
+          <DropdownMenuItem
+            key={value}
+            role="menuitemradio"
+            aria-checked={theme === value}
+            aria-label={t(label)}
+            title={t(label)}
+            // Keep the menu open so the change can be previewed
+            onSelect={(e) => {
+              e.preventDefault();
+              setTheme(value);
+            }}
+            className={cn(
+              "rounded px-2 py-1 focus:bg-background/60",
+              theme === value &&
+                "bg-background shadow-sm focus:bg-background [&_svg]:text-foreground",
+            )}
+          >
+            <Icon className="size-3.5" />
+          </DropdownMenuItem>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+export default function ViewOptions({
+  showGridOptions = true,
+}: {
+  showGridOptions?: boolean;
+}) {
   const { t } = useTranslation();
   const layout = useBookmarkLayout();
   const gridColumns = useGridColumns();
@@ -147,21 +194,28 @@ export default function ViewOptions() {
 
   return (
     <DropdownMenu>
-      {/* The tooltip goes outside the menu's trigger, which cancels the pointer
-          press the tooltip closes on, so it sees the press first. */}
-      <Tooltip delayDuration={100}>
-        <TooltipTrigger asChild>
-          <DropdownMenuTrigger asChild>
-            <Button variant="ghost" aria-label={t("view_options.title")}>
-              <Settings className="size-[18px]" size={18} />
-            </Button>
-          </DropdownMenuTrigger>
-        </TooltipTrigger>
-        <TooltipPortal>
-          <TooltipContent>{t("view_options.title")}</TooltipContent>
-        </TooltipPortal>
-      </Tooltip>
-      <DropdownMenuContent className="w-56">
+      <DropdownMenuTrigger asChild>
+        <Button
+          variant="ghost"
+          aria-label="Appearance"
+          className="select-none"
+        >
+          <Settings className="size-[18px]" size={18} />
+        </Button>
+      </DropdownMenuTrigger>
+      <DropdownMenuContent
+        align="end"
+        sideOffset={8}
+        fadeOnly
+        className="w-64"
+      >
+        <DropdownMenuLabel>
+          {t("swipe.appearance", { defaultValue: "Appearance" })}
+        </DropdownMenuLabel>
+        <ThemeSelector />
+        {showGridOptions && (
+          <>
+        <DropdownMenuSeparator />
         <DropdownMenuLabel className="text-xs text-muted-foreground">
           {t("view_options.layout")}
         </DropdownMenuLabel>
@@ -288,6 +342,8 @@ export default function ViewOptions() {
           <span>{t("view_options.image_fit_contain")}</span>
           {optimisticImageFit === "contain" && <Check className="ml-auto" />}
         </DropdownMenuItem>
+          </>
+        )}
       </DropdownMenuContent>
     </DropdownMenu>
   );

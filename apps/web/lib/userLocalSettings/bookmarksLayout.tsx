@@ -13,11 +13,11 @@ export const UserLocalSettingsCtx = createContext<
 >({
   bookmarkGridLayout: defaultLayout,
   lang: fallbackLng,
-  gridColumns: 3,
+  gridColumns: 5,
   showNotes: false,
   showTags: true,
   showTitle: true,
-  showNewItemCard: true,
+  showNewItemCard: false,
   imageFit: "cover",
   sortOrder: "desc",
 });

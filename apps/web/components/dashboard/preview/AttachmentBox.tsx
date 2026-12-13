@@ -47,6 +47,8 @@ import {
   IconTooltip,
 } from "./IconControl";
 
+import { visiblePreviewAttachments } from "./previewPresentation";
+
 function attachmentName(
   t: TFunction,
   asset: { assetType: ZAssetType; fileName?: string | null },
@@ -158,9 +160,18 @@ export default function AttachmentBox({
     },
   });
 
-  bookmark.assets.sort((a, b) => a.assetType.localeCompare(b.assetType));
+  const primaryImageId =
+    bookmark.content.type === BookmarkTypes.ASSET &&
+    bookmark.content.assetType === "image"
+      ? bookmark.content.assetId
+      : undefined;
 
-  const hasAssets = bookmark.assets.length > 0;
+  const attachments = visiblePreviewAttachments(
+    bookmark.assets,
+    primaryImageId,
+  );
+
+  const hasAssets = attachments.length > 0;
 
   return (
     // With nothing to hide there's no toggle, just the line saying so.
@@ -174,7 +185,7 @@ export default function AttachmentBox({
           >
             {t("common.attachments")}
             <span className="font-normal tabular-nums">
-              {bookmark.assets.length}
+              {attachments.length}
             </span>
           </CollapsibleTrigger>
         ) : (
@@ -277,8 +288,8 @@ export default function AttachmentBox({
           )}
         </div>
       </div>
-      <CollapsibleContent className="flex flex-col py-2 text-sm">
-        {bookmark.assets.map((asset) => (
+      <CollapsibleContent className={cn("flex flex-col text-sm", hasAssets && "py-2")}>
+        {attachments.map((asset) => (
           <div
             key={asset.id}
             className="flex items-center justify-between gap-2"
@@ -391,16 +402,6 @@ export default function AttachmentBox({
             </div>
           </div>
         ))}
-        {!hasAssets && readOnly && (
-          <p className="py-1 text-xs text-muted-foreground">
-            {t("preview.attachments.none")}
-          </p>
-        )}
-        {!hasAssets && !readOnly && (
-          <p className="py-1 text-xs text-muted-foreground">
-            {t("preview.attachments.none_yet")}
-          </p>
-        )}
       </CollapsibleContent>
     </Collapsible>
   );

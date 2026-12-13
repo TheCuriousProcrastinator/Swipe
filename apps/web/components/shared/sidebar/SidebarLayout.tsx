@@ -1,4 +1,7 @@
 import { Suspense } from "react";
+import CollapsibleDesktopSidebar, {
+  SidebarStateProvider,
+} from "./CollapsibleDesktopSidebar";
 import ErrorFallback from "@/components/dashboard/ErrorFallback";
 import Header from "@/components/dashboard/header/Header";
 import DemoModeBanner from "@/components/DemoModeBanner";
@@ -21,12 +24,15 @@ export default function SidebarLayout({
   modal?: React.ReactNode;
 }) {
   return (
+    <SidebarStateProvider>
     <div className="sm:fixed sm:inset-0 sm:overflow-hidden">
       <Header />
       <div className="flex min-h-[calc(100vh-64px)] w-full flex-col sm:h-[calc(100dvh-64px)] sm:flex-row sm:overflow-hidden">
         <ValidAccountCheck />
-        <div className="hidden flex-none sm:flex">{sidebar}</div>
-        <main className="flex-1 bg-background sm:min-h-0 sm:overflow-y-auto">
+        <CollapsibleDesktopSidebar>
+          {sidebar}
+        </CollapsibleDesktopSidebar>
+        <main className="min-w-0 flex-1 bg-background sm:min-h-0 sm:overflow-y-auto">
           {serverConfig.demoMode && <DemoModeBanner />}
           <div className="block w-full sm:hidden">
             {mobileSidebar}
@@ -41,5 +47,6 @@ export default function SidebarLayout({
         </main>
       </div>
     </div>
+    </SidebarStateProvider>
   );
 }

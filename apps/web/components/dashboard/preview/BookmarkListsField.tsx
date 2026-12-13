@@ -123,7 +123,7 @@ export function BookmarkListsField({ bookmarkId }: { bookmarkId: string }) {
             className="relative h-8 gap-1 rounded-full px-2 text-sm font-normal text-muted-foreground hover:text-foreground max-sm:after:absolute max-sm:after:-inset-y-1.5 max-sm:after:inset-x-0 [@media(pointer:coarse)]:after:absolute [@media(pointer:coarse)]:after:-inset-y-1.5 [@media(pointer:coarse)]:after:inset-x-0"
           >
             <Plus className="size-4" />
-            {t("preview.lists_add")}
+            {t("swipe.add_to_collection", { defaultValue: "Add to collection" })}
           </Button>
         </PopoverTrigger>
         <PopoverContent
@@ -133,9 +133,9 @@ export function BookmarkListsField({ bookmarkId }: { bookmarkId: string }) {
           onWheel={(e) => e.stopPropagation()}
         >
           <Command filter={filterByName}>
-            <CommandInput placeholder={t("preview.lists_search")} />
+            <CommandInput placeholder={t("swipe.search_collections", { defaultValue: "Search collections..." })} />
             <CommandList className="max-h-64">
-              <CommandEmpty>{t("preview.lists_none_found")}</CommandEmpty>
+              <CommandEmpty>{t("swipe.no_collections_found", { defaultValue: "No collections found" })}</CommandEmpty>
               <CommandGroup>
                 {editablePaths?.map((path) => {
                   const list = path[path.length - 1];
