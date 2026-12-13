@@ -35,12 +35,14 @@ const FIRST_LINE_AS_TITLE_CLASS =
 function ClampedNote({
   bookmarkId,
   rowMaxHeightClass,
+  bodyMaxHeightClass,
   children,
 }: {
   bookmarkId: string;
   // For a list's rows, which have the height of a link's title and excerpt to work
   // with: too little for a fade and a link, and the text is clickable anyway
   rowMaxHeightClass?: string;
+  bodyMaxHeightClass?: string;
   children: React.ReactNode;
 }) {
   const { t } = useTranslation();
@@ -69,7 +71,7 @@ function ClampedNote({
     <div
       className={cn(
         "relative flex min-h-0 flex-col [overflow-wrap:anywhere]",
-        rowMaxHeightClass ?? "max-h-36",
+        rowMaxHeightClass ?? bodyMaxHeightClass ?? "max-h-36",
       )}
     >
       {/* A mouse shortcut: keyboards reach the preview through the links, or o/Enter */}
@@ -115,7 +117,9 @@ export default function TextCard({
 }) {
   const banner = bookmark.assets.find((a) => a.assetType == "bannerImage");
   const { showTitle } = useBookmarkDisplaySettings();
-  const isListRow = useBookmarkLayout() === "list";
+  const layout = useBookmarkLayout();
+  const isListRow = layout === "list";
+  const isMasonry = layout === "masonry";
   const hasVisibleTitle = !!bookmark.title && showTitle;
   // Notes have no image to stand in for, so without a banner there's none at all.
   // Apart from in a list, where a tile keeps the titles and the rows lined up.
@@ -150,6 +154,7 @@ export default function TextCard({
         content={
           <ClampedNote
             bookmarkId={bookmark.id}
+            bodyMaxHeightClass={isMasonry ? "max-h-56" : undefined}
             rowMaxHeightClass={
               isListRow ? (hasVisibleTitle ? "max-h-6" : "max-h-12") : undefined
             }
@@ -157,7 +162,10 @@ export default function TextCard({
             <BookmarkMarkdownComponent
               readOnly={true}
               className={cn(
-                "prose-sm prose-headings:my-1 prose-headings:text-sm prose-headings:font-medium prose-p:my-1 prose-code:before:content-none prose-code:after:content-none prose-pre:whitespace-pre-wrap",
+                "prose-headings:my-1 prose-headings:text-sm prose-headings:font-medium prose-p:my-1 prose-code:before:content-none prose-code:after:content-none prose-pre:whitespace-pre-wrap",
+                isMasonry
+                  ? "prose-base leading-relaxed prose-p:leading-relaxed"
+                  : "prose-sm",
                 !hasVisibleTitle && FIRST_LINE_AS_TITLE_CLASS,
                 // Whole lines, starting at the same height as a link's title
                 isListRow && "[&>*]:!my-0",

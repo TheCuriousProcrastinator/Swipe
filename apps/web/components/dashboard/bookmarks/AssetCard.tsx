@@ -22,9 +22,11 @@ import FooterLinkURL from "./FooterLinkURL";
 function AssetImage({
   bookmark,
   className,
+  naturalAspect = false,
 }: {
   bookmark: ZBookmarkTypeAsset;
   className?: string;
+  naturalAspect?: boolean;
 }) {
   const bookmarkedAsset = bookmark.content;
   const { imageFit } = useBookmarkDisplaySettings();
@@ -40,13 +42,13 @@ function AssetImage({
           href={`/dashboard/preview/${bookmark.id}`}
           tabIndex={-1}
           aria-hidden
-          // The image fills this, so it needs a position of its own
-          className="absolute inset-0"
+          className={naturalAspect ? "block" : "absolute inset-0"}
         >
           <CardImage
             alt="asset"
             src={getAssetUrl(bookmarkedAsset.assetId)}
             className={className}
+            naturalAspect={naturalAspect}
           />
         </Link>
       );
@@ -123,11 +125,25 @@ export default function AssetCard({
       className={className}
       bookmarkIndex={bookmarkIndex}
       wrapTags={true}
-      image={(_layout, className) => (
-        <div className="relative size-full flex-1">
-          <AssetImage bookmark={bookmarkedAsset} className={className} />
-        </div>
-      )}
+      image={(layout, className) => {
+        const naturalAspect =
+          layout === "masonry" &&
+          bookmarkedAsset.content.assetType === "image";
+
+        return (
+          <div
+            className={
+              naturalAspect ? "relative w-full" : "relative size-full flex-1"
+            }
+          >
+            <AssetImage
+              bookmark={bookmarkedAsset}
+              className={className}
+              naturalAspect={naturalAspect}
+            />
+          </div>
+        );
+      }}
     />
   );
 }

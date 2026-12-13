@@ -19,6 +19,7 @@ export default function CardImage({
   alt,
   className,
   isScreenshot = false,
+  naturalAspect = false,
 }: {
   src: string;
   alt: string;
@@ -26,8 +27,28 @@ export default function CardImage({
   // A page's screenshot is meant to look like the page. Other images are dimmed a
   // little in dark mode, as they can be a lot brighter than what's around them.
   isScreenshot?: boolean;
+  naturalAspect?: boolean;
 }) {
   const [isSmall, setIsSmall] = useState(false);
+
+  if (naturalAspect) {
+    return (
+      <Image
+        unoptimized
+        alt={alt}
+        src={src}
+        width={800}
+        height={600}
+        className={cn(className, "block h-auto w-full")}
+        style={{
+          width: "100%",
+          height: "auto",
+          aspectRatio: "auto 4 / 3",
+        }}
+      />
+    );
+  }
+
   return (
     <Image
       unoptimized

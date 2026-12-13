@@ -119,6 +119,7 @@ function BottomRow({
   tags,
   toolbar,
   hideFavourite,
+  hideDate = false,
   bookmark,
 }: {
   footer?: ReactNode;
@@ -128,6 +129,7 @@ function BottomRow({
   toolbar?: ReactNode;
   // For layouts with the star in the card's corner at every width
   hideFavourite?: boolean;
+  hideDate?: boolean;
   bookmark: ZBookmark;
 }) {
   return (
@@ -151,15 +153,17 @@ function BottomRow({
           {footer && (
             <div className="flex min-w-0 max-w-full pl-4">{footer}</div>
           )}
-          <span
-            suppressHydrationWarning
-            className="relative block h-5 shrink-0 pl-4"
-          >
-            <span aria-hidden className="absolute left-[5px]">
-              •
+          {!hideDate && (
+            <span
+              suppressHydrationWarning
+              className="relative block h-5 shrink-0 pl-4"
+            >
+              <span aria-hidden className="absolute left-[5px]">
+                •
+              </span>
+              <BookmarkFormattedCreatedAt createdAt={bookmark.createdAt} />
             </span>
-            <BookmarkFormattedCreatedAt createdAt={bookmark.createdAt} />
-          </span>
+          )}
         </div>
       </div>
       {tags && (
@@ -638,7 +642,17 @@ function GridView({
   // Masonry cards take the height of their content. Grid cards are all the same
   // height so they line up, which also rules out a smaller placeholder there.
   const isFixedHeight = layout === "grid";
-  const img = image(layout, cn("size-full rounded-t-lg", imgFitClass));
+  const naturalImage =
+    layout === "masonry" &&
+    bookmark.content.type === BookmarkTypes.ASSET &&
+    bookmark.content.assetType === "image";
+
+  const img = image(
+    layout,
+    naturalImage
+      ? "block h-auto w-full rounded-t-lg"
+      : cn("size-full rounded-t-lg", imgFitClass),
+  );
   // Notes are the only cards with body text. In a same-height card a banner takes
   // up whatever the text leaves free, so a short note leaves no blank area.
   const imageFillsCard = isFixedHeight && !!content && !!img;
@@ -672,15 +686,17 @@ function GridView({
         <div
           className={cn(
             "w-full overflow-hidden",
-            imageFillsCard
-              ? "min-h-20 flex-1"
-              : cn(
-                  "shrink-0",
-                  !isFixedHeight && imageIsPlaceholder
-                    ? "h-14"
-                    : "h-[var(--banner-h)]",
-                ),
-            phoneImageClass,
+            naturalImage
+              ? "shrink-0"
+              : imageFillsCard
+                ? "min-h-20 flex-1"
+                : cn(
+                    "shrink-0",
+                    !isFixedHeight && imageIsPlaceholder
+                      ? "h-14"
+                      : "h-[var(--banner-h)]",
+                  ),
+            !naturalImage && phoneImageClass,
           )}
         >
           {img}
@@ -738,7 +754,12 @@ function GridView({
             </div>
           )}
         </div>
-        <BottomRow footer={footer} hideFavourite bookmark={bookmark} />
+        <BottomRow
+          footer={footer}
+          hideFavourite
+          hideDate={layout === "masonry"}
+          bookmark={bookmark}
+        />
       </div>
     </div>
   );

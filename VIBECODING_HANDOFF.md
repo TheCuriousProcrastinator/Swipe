@@ -6,11 +6,14 @@ Cosmos-inspired creative swipe file based on Karakeep.
 - Repository: TheCuriousProcrastinator/Swipe
 - Branch: swipe/cosmos
 - Upstream baseline: v0.36.0 / 99bd9915
-- Iteration: navigation-r02
-- Docker image: swipe-local:0.36.0-navigation-r02
+- Iteration: gallery-r03
+- Docker image: swipe-local:0.36.0-gallery-r03
 - Development and deployment: local Mac server
 
 ## Implemented
+- Natural image proportions in masonry view.
+- Larger and longer text previews.
+- Creation dates removed from masonry cards.
 - Swipe wordmark and initial browser branding.
 - Narrower sidebar and cleaner navigation.
 - Favorites in primary navigation.
@@ -23,6 +26,10 @@ Cosmos-inspired creative swipe file based on Karakeep.
 - Chrome crawler and Meilisearch preserved.
 
 ## Validation
+- r03 exact tested source and live image verified.
+- r03 automated web tests passed.
+- Initial visual inspection completed.
+- Comprehensive interaction regression testing deferred.
 - r02 build and deployment reported successful.
 - r02 automated web suite rerun successfully.
 - Exact r02 source and live image verified.
@@ -35,6 +42,7 @@ Cosmos-inspired creative swipe file based on Karakeep.
 - External HTTPS access verified.
 
 ## Rollback
+- Previous navigation-r02 image retained.
 - Previous gallery-r01 image retained for immediate rollback.
 - r02 pre-deployment cold backup created by deployment script.
 - Original upstream Docker image preserved.
@@ -56,9 +64,8 @@ Cosmos-inspired creative swipe file based on Karakeep.
 - Future workflows must be manual-dispatch only.
 
 ## Next steps
-1. Content-first gallery cards.
-2. Original image proportions and minimal framing.
-3. Refine typography and text cards.
-4. Redesign collections and detail views.
-5. Complete branding and collapsible sidebar.
-6. Preserve existing API compatibility.
+1. Image-first cards with minimal metadata.
+2. Floating capture button and denser gallery.
+3. Collection and detail view redesign.
+4. Complete branding and collapsible sidebar.
+5. Preserve API compatibility.
