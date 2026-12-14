@@ -186,5 +186,6 @@ export function useBookmarkBulkMutations({
     recrawlSelectedLinkBookmarks,
     removeSelectedBookmarksFromList,
     selectedBookmarkLinksText,
+    selectedLinkCount: selectedLinkBookmarks().length,
   };
 }

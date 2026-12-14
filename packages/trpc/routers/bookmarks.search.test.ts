@@ -75,6 +75,45 @@ function mockEmbeddingInfra() {
 }
 
 describe("bookmark search modes", () => {
+  test<CustomTestContext>("skips local hybrid inference for an unmatched structured filter", async ({ apiCallers }) => {
+    const previous = serverConfig.experimentalFeatures.swipeLocalSemantic;
+    serverConfig.experimentalFeatures.swipeLocalSemantic = true;
+    try {
+      const result = await apiCallers[0].bookmarks.searchBookmarks({
+        text: 'campaign tag:"swipe-no-such-tag-test"', searchMode: "hybrid",
+      });
+      expect(result.bookmarks).toEqual([]);
+      expect(result.nextCursor).toBeNull();
+      expect(searchMocks.search).not.toHaveBeenCalled();
+      expect(searchMocks.vectorSearch).not.toHaveBeenCalled();
+    } finally {
+      serverConfig.experimentalFeatures.swipeLocalSemantic = previous;
+    }
+  });
+
+  test<CustomTestContext>("preserves local semantic sort validation even when a filter matches nothing", async ({ apiCallers }) => {
+    const previous = serverConfig.experimentalFeatures.swipeLocalSemantic;
+    serverConfig.experimentalFeatures.swipeLocalSemantic = true;
+    try {
+      await expect(apiCallers[0].bookmarks.searchBookmarks({
+        text: 'campaign tag:"swipe-no-such-tag-test"', searchMode: "semantic", sortOrder: "desc",
+      })).rejects.toMatchObject({ code: "BAD_REQUEST" });
+      expect(searchMocks.search).not.toHaveBeenCalled();
+      expect(searchMocks.vectorSearch).not.toHaveBeenCalled();
+    } finally {
+      serverConfig.experimentalFeatures.swipeLocalSemantic = previous;
+    }
+  });
+
+  test<CustomTestContext>("returns an empty result without searching for an unmatched structured filter", async ({ apiCallers }) => {
+    const result = await apiCallers[0].bookmarks.searchBookmarks({
+      text: 'tag:"swipe-no-such-tag-test"', searchMode: "fts",
+    });
+    expect(result.bookmarks).toEqual([]);
+    expect(result.nextCursor).toBeNull();
+    expect(searchMocks.search).not.toHaveBeenCalled();
+    expect(searchMocks.vectorSearch).not.toHaveBeenCalled();
+  });
   test<CustomTestContext>("rejects semantic modes when the experimental feature is disabled", async ({
     apiCallers,
   }) => {

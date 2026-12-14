@@ -1040,6 +1040,16 @@ export const bookmarksAppRouter = router({
           ]
         : [];
 
+      // Empty structured matches can skip FTS and the local image encoder.
+      // Do not bypass semantic mode validation (including sort and legacy
+      // provider requirements) for unsupported requests.
+      if (
+        (input.searchMode === "fts" || (localSemantic && sortOrder === "relevance")) &&
+        filter.some(condition => condition.type === "in" && condition.values.length === 0)
+      ) {
+        return { bookmarks: [], nextCursor: null, semanticDegraded };
+      }
+
       /**
        * preserve legacy behaviour
        */

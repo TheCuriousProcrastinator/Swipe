@@ -15,6 +15,7 @@ import {
   PopoverTrigger,
 } from "@/components/ui/popover";
 import { selectTriggerClass } from "@/components/ui/select";
+import { FilterSegments, filterPanelClass, filterTriggerClass, filterPickerPanelClass, filterPickerCommandClass, filterPickerListClass, type FilterChoice } from "@/components/dashboard/search/SearchFilterAppearance";
 import { useTranslation } from "@/lib/i18n/client";
 import { cn } from "@/lib/utils";
 import { Check, ChevronDown } from "lucide-react";
@@ -32,12 +33,14 @@ export function ListNamePicker({
   selectedNames,
   onToggle,
   excludeListId,
+  statusChoices,
 }: {
   id?: string;
   placeholder: string;
   selectedNames: string[];
   onToggle: (name: string) => void;
   excludeListId?: string;
+  statusChoices?: FilterChoice[];
 }) {
   const { t } = useTranslation();
   const [open, setOpen] = useState(false);
@@ -57,7 +60,7 @@ export function ListNamePicker({
           type="button"
           role="combobox"
           aria-expanded={open}
-          className={selectTriggerClass}
+          className={cn(selectTriggerClass,statusChoices && filterTriggerClass)}
         >
           <span className="truncate text-muted-foreground/85">
             {placeholder}
@@ -69,18 +72,21 @@ export function ListNamePicker({
         // It sits in the right column, and opens wider than its trigger.
         align="end"
         collisionPadding={8}
-        className="w-[--radix-popover-trigger-width] min-w-72 p-0"
+        className={cn("w-[--radix-popover-trigger-width] min-w-72 p-0",statusChoices && cn(filterPanelClass,filterPickerPanelClass))}
         // The dialog around it would otherwise swallow the scrolling.
         onWheel={(e) => e.stopPropagation()}
       >
-        <Command>
+        <Command className={statusChoices ? filterPickerCommandClass : undefined}>
           <CommandInput
             placeholder={t("lists.builder.lists_search_placeholder")}
             className="h-9 max-sm:h-11"
           />
-          <CommandList className="max-h-60">
+          {statusChoices && <div className="shrink-0 border-b border-border/70 p-2 dark:border-[#383838]">
+            <FilterSegments label="Manual collection status" choices={statusChoices.map(choice => ({...choice,onSelect: () => { choice.onSelect(); setOpen(false); }}))}/>
+          </div>}
+          <CommandList className={cn("max-h-60",statusChoices && filterPickerListClass)}>
             <CommandEmpty>{t("lists.builder.lists_none_found")}</CommandEmpty>
-            <CommandGroup>
+            <CommandGroup heading={statusChoices ? "Match all selected collections" : undefined}>
               {paths.map((path) => {
                 const list = path[path.length - 1];
                 return (
@@ -91,6 +97,9 @@ export function ListNamePicker({
                     onSelect={() => onToggle(list.name)}
                     className="cursor-pointer max-sm:min-h-11"
                   >
+                    {statusChoices ? (<span className={cn("flex size-4 shrink-0 items-center justify-center rounded-[4px] border border-muted-foreground/60", selectedNames.includes(list.name) && "border-foreground bg-foreground text-background")}>
+                    <Check className={cn("!size-3", selectedNames.includes(list.name) ? "opacity-100" : "opacity-0")} />
+                  </span>) : (
                     <Check
                       className={cn(
                         "size-4",
@@ -99,6 +108,7 @@ export function ListNamePicker({
                           : "opacity-0",
                       )}
                     />
+                    )}
                     <span className="truncate">{listNameFromPath(path)}</span>
                   </CommandItem>
                 );

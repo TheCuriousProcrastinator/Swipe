@@ -15,6 +15,7 @@ import {
   TooltipTrigger,
 } from "@/components/ui/tooltip";
 import { useBookmarkSearchState } from "@/lib/hooks/bookmark-search";
+import { readVisualSearch } from "./search/visualSearchQuery";
 import { useTranslation } from "@/lib/i18n/client";
 import { useInSearchPageStore } from "@/lib/store/useInSearchPageStore";
 import { useSortOrderStore } from "@/lib/store/useSortOrderStore";
@@ -27,7 +28,7 @@ import type { ZSortOrder } from "@karakeep/shared/types/bookmarks";
 export default function SortOrderToggle() {
   const { t } = useTranslation();
   const isInSearchPage = useInSearchPageStore((state) => state.inSearchPage);
-  const { effectiveSearchMode } = useBookmarkSearchState();
+  const { effectiveSearchMode, searchQuery } = useBookmarkSearchState();
 
   // Outside search, the order is the persisted user local setting. Updating it
   // re-renders the page on the server, which refetches the bookmarks in the
@@ -60,7 +61,8 @@ export default function SortOrderToggle() {
     });
   };
 
-  if (isInSearchPage && effectiveSearchMode !== "fts") {
+  // The visual search toolbar has its own sort control. Keep this one for raw advanced searches and other pages.
+  if (isInSearchPage && (effectiveSearchMode !== "fts" || readVisualSearch(searchQuery) !== null)) {
     return null;
   }
 

@@ -167,6 +167,52 @@ describe("useBookmarkBulkMutations", () => {
     });
   });
 
+  it("does not offer website actions or recrawl when only images and text are selected", async () => {
+    const selected = [bookmark("image", "user-1", "asset"), bookmark("note", "user-1", "text")];
+    const { result } = renderHook(() =>
+      useBookmarkBulkMutations({ selectedBookmarks: selected }),
+    );
+    expect(result.current.selectedLinkCount).toBe(0);
+    expect(result.current.selectedBookmarkLinksText()).toBe("");
+    await act(async () => {
+      expect(await result.current.recrawlSelectedLinkBookmarks(true)).toEqual([]);
+      expect(await result.current.recrawlSelectedLinkBookmarks(false)).toEqual([]);
+      await result.current.updateSelectedBookmarks({ archived: true });
+    });
+    expect(mutators.recrawlMutateAsync).not.toHaveBeenCalled();
+    expect(mutators.updateMutateAsync).toHaveBeenCalledTimes(2);
+  });
+
+  it("updates website eligibility as a mixed selection changes", () => {
+    const image = bookmark("image", "user-1", "asset");
+    const website = bookmark("website");
+    const { result, rerender } = renderHook(
+      ({ selected }: { selected: ZBookmark[] }) =>
+        useBookmarkBulkMutations({ selectedBookmarks: selected }),
+      { initialProps: { selected: [image, website] } },
+    );
+    expect(result.current.selectedLinkCount).toBe(1);
+    expect(result.current.selectedBookmarkLinksText()).toBe("https://example.com/website");
+    rerender({ selected: [image] });
+    expect(result.current.selectedLinkCount).toBe(0);
+    expect(result.current.selectedBookmarkLinksText()).toBe("");
+  });
+
+  it("refreshes mixed selections without requesting a full-page archive", async () => {
+    const selected = [bookmark("website"), bookmark("image", "user-1", "asset")];
+    const { result } = renderHook(() =>
+      useBookmarkBulkMutations({ selectedBookmarks: selected }),
+    );
+    await act(async () => {
+      expect((await result.current.recrawlSelectedLinkBookmarks(false)).map((item) => item.id)).toEqual(["website"]);
+    });
+    expect(mutators.recrawlMutateAsync).toHaveBeenCalledTimes(1);
+    expect(mutators.recrawlMutateAsync).toHaveBeenCalledWith({
+      bookmarkId: "website",
+      archiveFullPage: false,
+    });
+  });
+
   it("removes selected bookmarks from the provided list context", async () => {
     const selected = [bookmark("a"), bookmark("b")];
     const listContext = { id: "list-1" } as ZBookmarkList;

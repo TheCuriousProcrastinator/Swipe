@@ -14,6 +14,7 @@ import {
   PopoverTrigger,
 } from "@/components/ui/popover";
 import { selectTriggerClass } from "@/components/ui/select";
+import { FilterSegments, filterPanelClass, filterTriggerClass, filterPickerPanelClass, filterPickerCommandClass, filterPickerListClass, type FilterChoice } from "@/components/dashboard/search/SearchFilterAppearance";
 import LoadingSpinner from "@/components/ui/spinner";
 import { useTranslation } from "@/lib/i18n/client";
 import { cn } from "@/lib/utils";
@@ -146,12 +147,14 @@ export function TagNamePicker({
   selectedNames,
   onToggle,
   getTypedNameLabel,
+  statusChoices,
 }: {
   id?: string;
   placeholder: string;
   selectedNames: string[];
   onToggle: (name: string) => void;
   getTypedNameLabel: (name: string) => string;
+  statusChoices?: FilterChoice[];
 }) {
   const { t } = useTranslation();
   const [open, setOpen] = useState(false);
@@ -200,7 +203,7 @@ export function TagNamePicker({
           type="button"
           role="combobox"
           aria-expanded={open}
-          className={selectTriggerClass}
+          className={cn(selectTriggerClass,statusChoices && filterTriggerClass)}
         >
           <span className="truncate text-muted-foreground/85">
             {placeholder}
@@ -211,11 +214,11 @@ export function TagNamePicker({
       <PopoverContent
         align="start"
         collisionPadding={8}
-        className="w-[--radix-popover-trigger-width] min-w-56 p-0"
+        className={cn("w-[--radix-popover-trigger-width] min-w-56 p-0",statusChoices && cn(filterPanelClass,filterPickerPanelClass,"min-w-[260px]"))}
         // The dialog around it would otherwise swallow the scrolling.
         onWheel={(e) => e.stopPropagation()}
       >
-        <Command shouldFilter={false}>
+        <Command shouldFilter={false} className={statusChoices ? filterPickerCommandClass : undefined}>
           <CommandInput
             ref={inputRef}
             placeholder={t("tags.search_placeholder")}
@@ -223,11 +226,14 @@ export function TagNamePicker({
             onValueChange={setSearchQuery}
             className="h-9 max-sm:h-11"
           />
-          <CommandList className="max-h-60">
+          {statusChoices && <div className="shrink-0 border-b border-border/70 p-2 dark:border-[#383838]">
+            <FilterSegments label="Tag status" choices={statusChoices.map(choice => ({...choice,onSelect: () => { choice.onSelect(); setSearchQuery(""); setOpen(false); }}))}/>
+          </div>}
+          <CommandList className={cn("max-h-60",statusChoices && filterPickerListClass)}>
             {matches.length === 0 && !offerTypedName && (
               <CommandEmpty>{t("tags.none_found")}</CommandEmpty>
             )}
-            <CommandGroup>
+            <CommandGroup heading={statusChoices ? "Match all selected tags" : undefined}>
               {matches.map((tag) => (
                 <CommandItem
                   key={tag.id}
@@ -235,6 +241,9 @@ export function TagNamePicker({
                   onSelect={() => pick(tag.name)}
                   className="cursor-pointer max-sm:min-h-11"
                 >
+                  {statusChoices ? (<span className={cn("flex size-4 shrink-0 items-center justify-center rounded-[4px] border border-muted-foreground/60", selectedNames.includes(tag.name) && "border-foreground bg-foreground text-background")}>
+                    <Check className={cn("!size-3", selectedNames.includes(tag.name) ? "opacity-100" : "opacity-0")} />
+                  </span>) : (
                   <Check
                     className={cn(
                       "size-4",
@@ -243,6 +252,7 @@ export function TagNamePicker({
                         : "opacity-0",
                     )}
                   />
+                  )}
                   {tag.name}
                 </CommandItem>
               ))}

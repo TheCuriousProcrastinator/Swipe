@@ -17,7 +17,6 @@ import { useTranslation } from "@/lib/i18n/client";
 import { cn } from "@/lib/utils";
 import {
   CheckCheck,
-  FileDown,
   Hash,
   Link,
   List,
@@ -73,6 +72,7 @@ export default function BulkBookmarksAction() {
     recrawlSelectedLinkBookmarks,
     removeSelectedBookmarksFromList,
     selectedBookmarkLinksText,
+    selectedLinkCount,
   } = useBookmarkBulkMutations({
     selectedBookmarks,
     listContext: withinListContext,
@@ -94,10 +94,13 @@ export default function BulkBookmarksAction() {
     }
   }, [pathname, setIsBulkEditEnabled]);
 
-  const recrawlBookmarks = async (archiveFullPage: boolean) => {
-    const links = await recrawlSelectedLinkBookmarks(archiveFullPage);
+  const recrawlBookmarks = async () => {
+    if (!selectedLinkCount) return;
+    const links = await recrawlSelectedLinkBookmarks(false);
+    if (!links.length) return;
+    const noun = links.length === 1 ? "website" : "websites";
     toast({
-      description: `${links.length} bookmarks will be ${archiveFullPage ? "re-crawled and archived!" : "refreshed!"}`,
+      description: `Refresh requested for ${links.length} ${noun}.`,
     });
   };
 
@@ -109,6 +112,7 @@ export default function BulkBookmarksAction() {
   }
 
   const copyLinks = async () => {
+    if (!selectedLinkCount) return;
     if (!isClipboardAvailable()) {
       toast({
         description: `Copying is only available over https`,
@@ -116,11 +120,17 @@ export default function BulkBookmarksAction() {
       });
       return;
     }
-    await navigator.clipboard.writeText(selectedBookmarkLinksText());
-
-    toast({
-      description: `Added ${selectedBookmarks.length} bookmark links into the clipboard!`,
-    });
+    const text = selectedBookmarkLinksText();
+    if (!text) return;
+    try {
+      await navigator.clipboard.writeText(text);
+      const count = text.split("\n").length;
+      toast({
+        description: `Copied ${count} ${count === 1 ? "website link" : "website links"}.`,
+      });
+    } catch {
+      onError();
+    }
   };
 
   const updateBookmarks = async ({
@@ -172,7 +182,7 @@ export default function BulkBookmarksAction() {
       icon: <Link size={18} className="size-[18px]" />,
       action: () => copyLinks(),
       isPending: false,
-      hidden: !isBulkEditEnabled,
+      hidden: !isBulkEditEnabled || selectedLinkCount === 0,
     },
     {
       name: "Remove from collection",
@@ -227,18 +237,11 @@ export default function BulkBookmarksAction() {
       hidden: !isBulkEditEnabled,
     },
     {
-      name: t("actions.preserve_offline_archive"),
-      icon: <FileDown size={18} className="size-[18px]" />,
-      action: () => recrawlBookmarks(true),
-      isPending: recrawlBookmarkMutator.isPending,
-      hidden: !isBulkEditEnabled,
-    },
-    {
-      name: t("actions.refresh"),
+      name: "Refresh selected websites",
       icon: <RotateCw size={18} className="size-[18px]" />,
-      action: () => recrawlBookmarks(false),
+      action: () => recrawlBookmarks(),
       isPending: recrawlBookmarkMutator.isPending,
-      hidden: !isBulkEditEnabled,
+      hidden: !isBulkEditEnabled || selectedLinkCount === 0,
     },
     {
       name: t("actions.delete"),

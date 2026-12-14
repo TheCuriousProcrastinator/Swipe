@@ -52,12 +52,6 @@ function useOfflineCopyActions(bookmarkId: string) {
   const onError = () => {
     toast.error(t("common.something_went_wrong"));
   };
-  const { mutate: archivePage } = usePreserveOfflineCopy({
-    onSuccess: () => {
-      toast.success(t("toasts.bookmarks.full_page_archive"));
-    },
-    onError,
-  });
   const { mutate: archivePdf } = usePreserveOfflineCopy({
     onSuccess: () => {
       toast.success(t("toasts.bookmarks.preserve_pdf"));
@@ -71,7 +65,6 @@ function useOfflineCopyActions(bookmarkId: string) {
     onError,
   });
   return {
-    archive: () => archivePage({ bookmarkId, kind: "fullPageArchive" }),
     pdf: () => archivePdf({ bookmarkId, kind: "pdf" }),
     video: () => downloadVideo({ bookmarkId }),
   };
@@ -187,10 +180,6 @@ export default function LinkViewMenu({
         !link.pdfAssetId && {
           label: t("preview.saved_copies.no_pdf"),
           run: offlineCopies.pdf,
-        },
-        !hasArchive && {
-          label: t("preview.saved_copies.no_archive"),
-          run: offlineCopies.archive,
         },
         !link.videoAssetId &&
           clientConfig.crawler.videoDownloadOnDemand && {
