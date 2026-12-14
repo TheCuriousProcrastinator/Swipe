@@ -26,13 +26,12 @@ export const metadata: Metadata = {
   description:
     "Your personal library of creative inspiration.",
   icons: {
-    // No media queries: crawlers (e.g. Google's favicon fetcher) skip icons
-    // that are conditional on one. favicon.svg adapts to dark mode itself.
+    // One high-contrast icon works on both light and dark browser chrome.
     icon: [
-      { url: "/favicon.ico", sizes: "32x32" },
-      { url: "/favicon.svg", type: "image/svg+xml" },
+      { url: "/favicon.ico?v=swipe1", sizes: "16x16 32x32 48x48 64x64" },
+      { url: "/favicon.svg?v=swipe1", type: "image/svg+xml" },
     ],
-    apple: "/apple-icon.png",
+    apple: "/apple-icon.png?v=swipe1",
   },
   appleWebApp: {
     capable: true,
