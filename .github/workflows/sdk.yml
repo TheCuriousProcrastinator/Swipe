@@ -1,9 +1,6 @@
 name: Publish CLI Package to npm
 on:
-  push:
-    tags:
-      # This is a glob pattern not a regex
-      - "sdk/v[0-9]+.[0-9]+.[0-9]+"
+  workflow_dispatch:
 
 permissions:
   id-token: write # Required for OIDC

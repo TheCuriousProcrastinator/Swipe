@@ -86,6 +86,9 @@ export default function BulkBookmarksAction() {
     setPortalContainer(document.body);
   }, []);
 
+  // Contextual toolbars can unmount when navigating between grids.
+  useEffect(() => () => setIsBulkEditEnabled(false), [setIsBulkEditEnabled]);
+
   // Reset bulk edit state when the route changes
   useEffect(() => {
     if (pathname !== currentPathnameRef.current) {

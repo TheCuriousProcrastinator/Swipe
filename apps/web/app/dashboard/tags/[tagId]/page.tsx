@@ -51,7 +51,7 @@ export default async function TagPage(props: {
   return (
     <Bookmarks
       header={<TagHeader initialData={tag} />}
-      showDivider={true}
+      headerIncludesActions
       query={{
         tagId: tag.id,
         archived: !includeArchived ? false : undefined,

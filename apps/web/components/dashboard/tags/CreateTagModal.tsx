@@ -90,8 +90,8 @@ export function CreateTagModal() {
       }}
     >
       <DialogTrigger asChild>
-        <Button variant="outline" className="bg-background">
-          <Plus className="size-4" />
+        <Button variant="ghost" size="none" className="h-9 gap-1.5 px-2.5 max-sm:h-11">
+          <Plus className="size-[18px]" />
           {t("tags.create_tag")}
         </Button>
       </DialogTrigger>

@@ -228,7 +228,7 @@ export default function BookmarksGrid({
   const children = [
     showEditorCard && (
       <StyledBookmarkCard key={"editor"}>
-        <EditorCard />
+        <EditorCard shortcutEnabled={false} />
       </StyledBookmarkCard>
     ),
     ...bookmarks.map((bookmark, index) => (

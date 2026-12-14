@@ -34,6 +34,7 @@ import { useWhoAmI } from "@karakeep/shared-react/hooks/users";
 
 import { AdminNoticeBadge } from "../../admin/AdminNotices";
 import ReportProblemDialog from "../ReportProblemDialog";
+import { ThemeSelector } from "../ViewOptions";
 
 export default function SidebarProfileOptions() {
   const { t } = useTranslation();
@@ -123,6 +124,8 @@ export default function SidebarProfileOptions() {
               </Link>
             </DropdownMenuItem>
           )}
+          <Separator className="my-2" />
+          <ThemeSelector />
           <Separator className="my-2" />
           <DropdownMenuItem asChild>
             <Link href="/settings/cleanups">

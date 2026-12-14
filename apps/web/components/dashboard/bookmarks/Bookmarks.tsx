@@ -1,4 +1,6 @@
 import { redirect } from "next/navigation";
+import ContextualHeader from "@/components/dashboard/header/ContextualHeader";
+import GlobalActions from "@/components/dashboard/GlobalActions";
 import { Separator } from "@/components/ui/separator";
 import { getUserLocalSettings } from "@/lib/userLocalSettings/userLocalSettings";
 import { api } from "@/server/api/client";
@@ -12,10 +14,12 @@ export default async function Bookmarks({
   query,
   header,
   showDivider,
+  headerIncludesActions = false,
   showEditorCard = false,
 }: {
   query: Omit<ZGetBookmarksRequest, "sortOrder" | "includeContent">; // Sort order comes from user local settings
   header?: React.ReactNode;
+  headerIncludesActions?: boolean;
   showDivider?: boolean;
   showEditorCard?: boolean;
 }) {
@@ -31,8 +35,15 @@ export default async function Bookmarks({
   });
 
   return (
-    <div className="flex flex-col gap-3">
-      {header}
+    <div className="flex flex-col gap-4">
+      {headerIncludesActions ? header : (
+        <ContextualHeader>
+          <div className="flex min-h-10 flex-wrap items-center justify-end gap-x-3 gap-y-2">
+            {header && <div className="min-w-0 flex-1 basis-48">{header}</div>}
+            <GlobalActions />
+          </div>
+        </ContextualHeader>
+      )}
       {showDivider && <Separator />}
       <UpdatableBookmarksGrid
         query={query}

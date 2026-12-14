@@ -11,6 +11,8 @@ import { useTRPC } from "@karakeep/shared-react/trpc";
 import { parseSearchQuery } from "@karakeep/shared/searchQueryParser";
 import { ZBookmarkList } from "@karakeep/shared/types/lists";
 
+import GlobalActions from "../GlobalActions";
+import ContextualHeader from "../header/ContextualHeader";
 import QueryExplainerTooltip from "../search/QueryExplainerTooltip";
 import { ListOptions } from "./ListOptions";
 import {
@@ -59,22 +61,37 @@ export default function ListHeader({
   }
 
   return (
-    <div className="mb-4 flex items-start justify-between gap-4 py-3">
-      <div className="flex min-w-0 flex-1 items-start gap-4">
-        <span className="flex size-16 shrink-0 items-center justify-center rounded-2xl bg-muted text-4xl">
+    <>
+    <ContextualHeader>
+    <div className="flex min-h-10 flex-wrap items-center justify-between gap-x-4 gap-y-2">
+      <div className="flex min-w-0 flex-1 basis-48 items-center gap-3">
+        <span className="flex size-10 shrink-0 items-center justify-center rounded-lg bg-muted text-3xl">
           {list.icon}
         </span>
         <div className="min-w-0 flex-1">
-          <h1 className="break-words text-3xl font-semibold leading-tight tracking-tight sm:text-4xl">
+          <h1 className="break-words text-2xl font-semibold leading-tight tracking-tight">
             {list.name}
           </h1>
+        </div>
+      </div>
+      <div className="ml-auto flex min-h-10 shrink-0 items-center gap-0.5">
+        <GlobalActions />
+        <ListOptions list={list}>
+          <Button variant="ghost" size="none" className="size-9 max-sm:size-11" aria-label="Collection options">
+            <MoreHorizontal className="size-[18px]" />
+          </Button>
+        </ListOptions>
+      </div>
+    </div>
+    </ContextualHeader>
+    <div className="-mt-2 min-w-0 pl-[52px]">
           {list.description && (
             <p className="mt-1 text-muted-foreground">{list.description}</p>
           )}
-          <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-muted-foreground">
+          <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-muted-foreground">
             {itemCount !== undefined && (
               <>
-                <span>{t("lists.items_count", { count: itemCount })}</span>
+                <span>{t("swipe.elements_count", { count: itemCount, defaultValue: itemCount === 1 ? "{{count}} element" : "{{count}} elements" })}</span>
                 <span aria-hidden>·</span>
               </>
             )}
@@ -98,15 +115,7 @@ export default function ListHeader({
             )}
             <ListCollaboratorsIcons list={list} />
           </div>
-        </div>
-      </div>
-      <div className="flex shrink-0 items-center">
-        <ListOptions list={list}>
-          <Button variant="ghost">
-            <MoreHorizontal className="size-6" />
-          </Button>
-        </ListOptions>
-      </div>
     </div>
+    </>
   );
 }

@@ -1,6 +1,8 @@
 "use client";
 
 import { Suspense, useEffect, useMemo } from "react";
+import GlobalActions from "@/components/dashboard/GlobalActions";
+import { PageHeader } from "@/components/ui/page-header";
 import SearchFilters from "@/components/dashboard/search/SearchFilters";
 import BookmarksGrid from "@/components/dashboard/bookmarks/BookmarksGrid";
 import BookmarksGridSkeleton from "@/components/dashboard/bookmarks/BookmarksGridSkeleton";
@@ -45,27 +47,13 @@ function SearchComp() {
   }
 
   return (
-    <div className="flex flex-col gap-5">
-      <div className="space-y-4">
-        <h1 className="text-2xl font-semibold tracking-tight">
-          Search
-        </h1>
-
-        <SearchFilters />
+    <div className="flex flex-col gap-4">
+      <SearchFilters heading={<PageHeader title="Search" meta={
+          <span role="status" aria-live="polite" className="shrink-0 text-xs tabular-nums text-muted-foreground">
+            {loading ? "Searching..." : hasNextPage ? `${bookmarks.length} loaded` : `${bookmarks.length} ${bookmarks.length === 1 ? "result" : "results"}`}
+          </span>
+        } />} actions={<GlobalActions search />} />
         {!loading && data?.pages.some(page => page.semanticDegraded) && <p role="status" className="text-xs text-muted-foreground">Local semantic search temporarily unavailable. Showing keyword results.</p>}
-
-        <p
-          role="status"
-          aria-live="polite"
-          className="text-[11px] text-muted-foreground/80"
-        >
-          {loading
-            ? "Searching..."
-            : hasNextPage
-              ? `${bookmarks.length} loaded`
-              : `${bookmarks.length} ${bookmarks.length === 1 ? "result" : "results"}`}
-        </p>
-      </div>
 
       {!loading ? (
         <BookmarksGrid

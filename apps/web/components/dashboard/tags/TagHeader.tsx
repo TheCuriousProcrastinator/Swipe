@@ -1,6 +1,8 @@
 "use client";
 
 import { useRouter } from "next/navigation";
+import GlobalActions from "../GlobalActions";
+import ContextualHeader from "../header/ContextualHeader";
 import { TagOptions } from "@/components/dashboard/tags/TagOptions";
 import { Button } from "@/components/ui/button";
 import { useTranslation } from "@/lib/i18n/client";
@@ -30,17 +32,32 @@ export default function TagHeader({
   const humanCount = tag.numBookmarksByAttachedType.human ?? 0;
 
   return (
-    <div className="flex items-start justify-between gap-4">
-      <div className="flex min-w-0 flex-1 items-start gap-4">
-        <span className="flex size-16 shrink-0 items-center justify-center rounded-2xl bg-muted text-muted-foreground">
-          <Hash className="size-8" />
+    <>
+    <ContextualHeader>
+    <div className="flex min-h-10 flex-wrap items-center justify-between gap-x-4 gap-y-2">
+      <div className="flex min-w-0 flex-1 basis-48 items-center gap-3">
+        <span className="flex size-10 shrink-0 items-center justify-center rounded-lg bg-muted text-muted-foreground">
+          <Hash className="size-6" />
         </span>
         <div className="min-w-0 flex-1">
-          <h1 className="truncate text-2xl font-semibold leading-tight">
+          <h1 className="truncate text-2xl font-semibold leading-tight tracking-tight">
             {tag.name}
           </h1>
-          <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-muted-foreground">
-            <span>{t("tags.items_count", { count: tag.numBookmarks })}</span>
+        </div>
+      </div>
+      <div className="ml-auto flex min-h-10 shrink-0 items-center gap-0.5">
+        <GlobalActions />
+        <TagOptions tag={tag}>
+          <Button variant="ghost" size="none" className="size-9 max-sm:size-11" aria-label="Tag options">
+            <MoreHorizontal className="size-[18px]" />
+          </Button>
+        </TagOptions>
+      </div>
+    </div>
+    </ContextualHeader>
+    <div className="-mt-2 min-w-0 pl-[52px]">
+          <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-muted-foreground">
+            <span>{t("swipe.elements_count", { count: tag.numBookmarks, defaultValue: tag.numBookmarks === 1 ? "{{count}} element" : "{{count}} elements" })}</span>
             {humanCount > 0 && (
               <>
                 <span aria-hidden>·</span>
@@ -60,15 +77,7 @@ export default function TagHeader({
               </>
             )}
           </div>
-        </div>
-      </div>
-      <div className="flex shrink-0 items-center">
-        <TagOptions tag={tag}>
-          <Button variant="ghost">
-            <MoreHorizontal className="size-6" />
-          </Button>
-        </TagOptions>
-      </div>
     </div>
+    </>
   );
 }

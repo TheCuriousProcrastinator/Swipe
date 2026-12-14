@@ -5,10 +5,9 @@ import { ActionButton } from "@/components/ui/action-button";
 import ActionConfirmingDialog from "@/components/ui/action-confirming-dialog";
 import { ButtonWithTooltip } from "@/components/ui/button";
 import { toast } from "@/components/ui/sonner";
-import { Toggle } from "@/components/ui/toggle";
 import useBulkTagActionsStore from "@/lib/bulkTagActions";
 import { useTranslation } from "@/lib/i18n/client";
-import { CheckCheck, Combine, Pencil, Trash2, X } from "lucide-react";
+import { CheckCheck, Combine, SquareCheck, Trash2, X } from "lucide-react";
 
 import { useDeleteTag } from "@karakeep/shared-react/hooks/tags";
 import { limitConcurrency } from "@karakeep/shared/concurrency";
@@ -128,16 +127,18 @@ export default function BulkTagAction() {
       />
 
       {!isBulkEditEnabled ? (
-        <Toggle
-          variant="outline"
-          className="bg-background"
-          aria-label="Toggle bulk edit"
-          pressed={isBulkEditEnabled}
-          onPressedChange={setIsBulkEditEnabled}
+        <ButtonWithTooltip
+          variant="ghost"
+          size="none"
+          className="size-9 p-0 max-sm:size-11"
+          aria-label={t("actions.bulk_edit")}
+          aria-pressed={isBulkEditEnabled}
+          tooltip={t("actions.bulk_edit")}
+          delayDuration={100}
+          onClick={() => setIsBulkEditEnabled(true)}
         >
-          <Pencil className="mr-2 size-4" />
-          {t("actions.bulk_edit")}
-        </Toggle>
+          <SquareCheck className="size-[18px]" />
+        </ButtonWithTooltip>
       ) : (
         <div className="flex items-center rounded-md bg-background">
           {actionList.map(({ name, icon, action, alwaysEnable }) => (

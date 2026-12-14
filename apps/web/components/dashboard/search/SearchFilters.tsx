@@ -3,18 +3,19 @@
 import { useState, type ReactNode } from "react";
 import { Button } from "@/components/ui/button";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
-import { selectTriggerClass } from "@/components/ui/select";
 import { FilterSegments, filterFieldClass, filterPanelClass, filterTriggerClass } from "./SearchFilterAppearance";
 import { ListNamePicker } from "@/components/dashboard/lists/ListNamePicker";
 import { TagNamePicker } from "@/components/dashboard/tags/TagAutocomplete";
-import { useDoBookmarkSearch, useBookmarkSearchState } from "@/lib/hooks/bookmark-search";
-import { useSortOrderStore } from "@/lib/store/useSortOrderStore";
+import { useDoBookmarkSearch } from "@/lib/hooks/bookmark-search";
+import ContextualHeader from "../header/ContextualHeader";
 import { cn } from "@/lib/utils";
 import { Archive, CalendarDays, Globe, Image, LayoutGrid, Link2, NotebookPen, SlidersHorizontal, Star, Type, X } from "lucide-react";
 import { toast } from "sonner";
-import { zBookmarkSourceSchema, zSortOrder } from "@karakeep/shared/types/bookmarks";
+import { zBookmarkSourceSchema } from "@karakeep/shared/types/bookmarks";
 import { readVisualSearch, updateVisualSearch, statusValue, STATUS_LABELS, DATE_PRESETS, dateLabel,
   type ContentFilter, type StatusGroup, type StatusValue, type VisualSearchAction, type VisualSearchState } from "./visualSearchQuery";
+
+import { visibleFilterChips } from "./visibleFilterChips";
 
 const CONTENT_TYPES = [
   { value: "all", label: "All", Icon: LayoutGrid },
@@ -102,10 +103,18 @@ function MoreFilters({filters,apply,onReset}: {filters:VisualSearchState;apply:(
     </PopoverContent>
   </Popover>;
 }
-export default function SearchFilters() {
+function SearchHeaderRow({ heading, actions, children }: { heading: ReactNode; actions: ReactNode; children?: ReactNode }) {
+  return <ContextualHeader inlineSearch>
+    <div className="grid min-h-10 grid-cols-[minmax(0,1fr)_auto] items-center gap-x-4 gap-y-2 xl:grid-cols-[auto_minmax(0,1fr)_auto]">
+      <div className="col-start-1 row-start-1 min-w-0">{heading}</div>
+      {children && <div className="col-span-2 row-start-2 min-w-0 xl:col-span-1 xl:col-start-2 xl:row-start-1">{children}</div>}
+      <div className="col-start-2 row-start-1 justify-self-end xl:col-start-3">{actions}</div>
+    </div>
+  </ContextualHeader>;
+}
+
+export default function SearchFilters({ heading, actions }: { heading: ReactNode; actions: ReactNode }) {
   const {searchQuery,updateSearch}=useDoBookmarkSearch();
-  const {effectiveSearchMode}=useBookmarkSearchState();
-  const {sortOrder,setSortOrder}=useSortOrderStore();
   const filters=readVisualSearch(searchQuery);
   const apply=(action:VisualSearchAction)=>{
     if (!updateSearch(query=>updateVisualSearch(query,action))) toast.error("This filter cannot be applied. Check the search query or filter value.");
@@ -114,25 +123,28 @@ export default function SearchFilters() {
     const actions: VisualSearchAction[]=[...MORE_GROUPS.map(group=>({kind:"status" as const,group,value:"any" as const})),{kind:"date",value:{}},{kind:"source",value:""},{kind:"url",value:""}];
     if(!updateSearch(query=>actions.reduce<string|null>((current,action)=>current===null?null:updateVisualSearch(current,action),query))) toast.error("These filters could not be reset.");
   };
-  if(!filters) return <div className="rounded-xl border border-border/60 px-4 py-3 text-sm text-muted-foreground">Advanced search is active. Edit its conditions in the search box.</div>;
+  if(!filters) return <>
+    <SearchHeaderRow heading={heading} actions={actions} />
+    <div className="rounded-lg border border-border/60 px-3 py-2 text-sm text-muted-foreground">Advanced search is active. Edit its conditions in the search box.</div>
+  </>;
   const active=filters.terms.some(term=>!!term.filter);
   const statusChoices=(group:"tags"|"collections")=>STATUS_VALUES.map(value=>({label:STATUS_LABELS[group][value], shortLabel: group==="tags" ? ({any:"Any",yes:"Tagged",no:"Untagged"})[value] : ({any:"Any",yes:"Collected",no:"Uncollected"})[value], selected:statusValue(filters,group)===value && (group==="tags"?filters.tags.length:filters.collections.length)===0, onSelect:()=>apply({kind:"status",group,value})}));
   const tagStatus=statusValue(filters,"tags"), collectionStatus=statusValue(filters,"collections");
   const labelFor=(group:"tags"|"collections", names:string[], value:StatusValue)=> names.length ? `${group==="tags"?"Tags":"Collections"} (${names.length})` : value==="any" ? (group==="tags"?"Tags":"Collections") : STATUS_LABELS[group][value];
-  const groups=["tags","collections",...MORE_GROUPS] as const;
-  return <section aria-label="Search filters" className="space-y-3">
-    <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
+  const { groups, hasChips } = visibleFilterChips(filters);
+  return <>
+    <SearchHeaderRow heading={heading} actions={actions}>
+    <section aria-label="Search filters" className="flex flex-wrap items-center gap-x-2 gap-y-2">
       <div role="group" aria-label="Content type" className="flex flex-wrap items-center gap-0.5 rounded-lg border border-border bg-muted/70 p-0.5 dark:border-[#303030] dark:bg-[#1c1c1c]">
         {CONTENT_TYPES.map(({value,label,Icon})=><FilterButton key={value} active={filters.type===value} onClick={()=>apply({kind:"type",value:value as ContentFilter})}><Icon className="size-4"/>{label}</FilterButton>)}
       </div>
-      <div className="min-w-32"><TagNamePicker placeholder={labelFor("tags",filters.tags,tagStatus)} selectedNames={filters.tags} statusChoices={statusChoices("tags")} onToggle={value=>apply({kind:"tag",value})} getTypedNameLabel={name=>`Filter by ${name}`}/></div>
-      <div className="min-w-40"><ListNamePicker placeholder={labelFor("collections",filters.collections,collectionStatus)} selectedNames={filters.collections} statusChoices={statusChoices("collections")} onToggle={value=>apply({kind:"collection",value})}/></div>
+      <div className="min-w-28"><TagNamePicker placeholder={labelFor("tags",filters.tags,tagStatus)} selectedNames={filters.tags} statusChoices={statusChoices("tags")} onToggle={value=>apply({kind:"tag",value})} getTypedNameLabel={name=>`Filter by ${name}`}/></div>
+      <div className="min-w-32"><ListNamePicker placeholder={labelFor("collections",filters.collections,collectionStatus)} selectedNames={filters.collections} statusChoices={statusChoices("collections")} onToggle={value=>apply({kind:"collection",value})}/></div>
       <MoreFilters filters={filters} apply={apply} onReset={resetMore}/>
       {active&&<Button type="button" variant="ghost" size="sm" className="text-muted-foreground" onClick={()=>apply({kind:"clear"})}>Clear filters</Button>}
-      {effectiveSearchMode==="fts"&&<label className="ml-auto flex items-center gap-2 text-xs text-muted-foreground"><span>Sort</span><select aria-label="Sort search results" value={sortOrder} onChange={e=>{const next=zSortOrder.safeParse(e.currentTarget.value);if(next.success)setSortOrder(next.data);}} className={cn(selectTriggerClass,filterTriggerClass,"w-auto text-xs")}><option value="relevance">Relevance</option><option value="desc">Newest first</option><option value="asc">Oldest first</option></select></label>}
-    </div>
-    {active&&<div className="flex flex-wrap items-center gap-2">
-      {filters.type!=="all"&&<Chip onRemove={()=>apply({kind:"type",value:"all"})}>{CONTENT_TYPES.find(t=>t.value===filters.type)!.label}</Chip>}
+    </section>
+    </SearchHeaderRow>
+    {hasChips&&<div className="flex flex-wrap items-center gap-2">
       {filters.tags.map(value=><Chip key={`tag:${value}`} onRemove={()=>apply({kind:"tag",value})}>{`#${value}`}</Chip>)}
       {filters.collections.map(value=><Chip key={`list:${value}`} onRemove={()=>apply({kind:"collection",value})}>{`Collection: ${value}`}</Chip>)}
       {groups.map((group:StatusGroup)=>{const value=statusValue(filters,group);return value==="any"?null:<Chip key={group} onRemove={()=>apply({kind:"status",group,value:"any",preserveNames:true})}>{STATUS_LABELS[group][value]}</Chip>;})}
@@ -140,5 +152,5 @@ export default function SearchFilters() {
       {filters.source&&<Chip onRemove={()=>apply({kind:"source",value:""})}>{`Source: ${SOURCE_LABELS[filters.source]??filters.source}`}</Chip>}
       {filters.url&&<Chip onRemove={()=>apply({kind:"url",value:""})}>{`URL: ${filters.url}`}</Chip>}
     </div>}
-  </section>;
+  </>;
 }

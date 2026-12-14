@@ -41,8 +41,10 @@ interface MultiUrlImportState {
 export default function EditorCard({
   className,
   dialog,
+  shortcutEnabled = true,
 }: {
   className?: string;
+  shortcutEnabled?: boolean;
   dialog?: { open: boolean; onOpenChange: (open: boolean) => void };
 }) {
   const { t } = useTranslation();
@@ -75,7 +77,7 @@ export default function EditorCard({
         inputRef.current?.focus();
       }
     },
-    { preventDefault: true },
+    { preventDefault: true, enabled: shortcutEnabled },
   );
 
   const { mutate, isPending } = useCreateBookmarkWithPostHook({
@@ -245,7 +247,7 @@ export default function EditorCard({
           <>
             <div className="flex justify-between">
               <p className="text-sm">{t("swipe.new_element", { defaultValue: "New element" })}</p>
-              <Kbd>⌘ + E</Kbd>
+              {shortcutEnabled && <Kbd>⌘ + E</Kbd>}
             </div>
             <Separator />
           </>

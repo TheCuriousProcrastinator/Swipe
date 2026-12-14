@@ -15,7 +15,6 @@ import {
   TooltipTrigger,
 } from "@/components/ui/tooltip";
 import { useBookmarkSearchState } from "@/lib/hooks/bookmark-search";
-import { readVisualSearch } from "./search/visualSearchQuery";
 import { useTranslation } from "@/lib/i18n/client";
 import { useInSearchPageStore } from "@/lib/store/useInSearchPageStore";
 import { useSortOrderStore } from "@/lib/store/useSortOrderStore";
@@ -25,10 +24,11 @@ import { Check, ListFilter, SortAsc, SortDesc } from "lucide-react";
 
 import type { ZSortOrder } from "@karakeep/shared/types/bookmarks";
 
-export default function SortOrderToggle() {
+export default function SortOrderToggle({ search = false }: { search?: boolean } = {}) {
   const { t } = useTranslation();
-  const isInSearchPage = useInSearchPageStore((state) => state.inSearchPage);
-  const { effectiveSearchMode, searchQuery } = useBookmarkSearchState();
+  const inSearchPage = useInSearchPageStore((state) => state.inSearchPage);
+  const isInSearchPage = search || inSearchPage;
+  const { effectiveSearchMode } = useBookmarkSearchState();
 
   // Outside search, the order is the persisted user local setting. Updating it
   // re-renders the page on the server, which refetches the bookmarks in the
@@ -61,8 +61,8 @@ export default function SortOrderToggle() {
     });
   };
 
-  // The visual search toolbar has its own sort control. Keep this one for raw advanced searches and other pages.
-  if (isInSearchPage && (effectiveSearchMode !== "fts" || readVisualSearch(searchQuery) !== null)) {
+  // Search ordering is available only in the effective keyword mode.
+  if (isInSearchPage && effectiveSearchMode !== "fts") {
     return null;
   }
 

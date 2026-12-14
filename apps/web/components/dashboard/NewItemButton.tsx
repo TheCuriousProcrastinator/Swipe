@@ -1,6 +1,7 @@
 "use client";
 
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
+import { usePathname } from "next/navigation";
 import EditorCard from "@/components/dashboard/bookmarks/EditorCard";
 import { Button } from "@/components/ui/button";
 import {
@@ -12,37 +13,37 @@ import {
 import { useTranslation } from "@/lib/i18n/client";
 import { useKeyboardNavigationStore } from "@/lib/store/useKeyboardNavigationStore";
 import { useNewItemTargetStore } from "@/lib/store/useNewItemTargetStore";
-import { useBookmarkDisplaySettings } from "@/lib/userLocalSettings/bookmarksLayout";
 import { getOS } from "@/lib/utils";
 import { Plus } from "lucide-react";
 
 import { BookmarkGridContextProvider } from "@karakeep/shared-react/hooks/bookmark-grid-context";
+import type { ZGetBookmarksRequest } from "@karakeep/shared/types/bookmarks";
 
-// Where the new item card goes when it isn't shown inline in the bookmark grid
+import { resolveNewItemTarget } from "./resolveNewItemTarget";
+
+// Capture is a global action, independent of the current grid or layout.
 export default function NewItemButton() {
-  const { showNewItemCard } = useBookmarkDisplaySettings();
+  const pathname = usePathname();
   const query = useNewItemTargetStore((state) => state.query);
 
-  if (showNewItemCard || !query) {
-    return null;
-  }
-
-  return (
-    <BookmarkGridContextProvider query={query}>
-      <NewItemDialog />
-    </BookmarkGridContextProvider>
-  );
+  return <NewItemDialog query={resolveNewItemTarget(pathname, query)} />;
 }
 
-function NewItemDialog() {
+function NewItemDialog({ query }: { query: ZGetBookmarksRequest }) {
   const { t } = useTranslation();
   const open = useKeyboardNavigationStore((state) => state.newItemDialogOpen);
   const setOpen = useKeyboardNavigationStore(
     (state) => state.setNewItemDialogOpen,
   );
 
-  // Don't leave the grid's shortcuts paused if the button goes away while the
-  // dialog is open (e.g. navigating to a page without a grid).
+  // Keep the destination selected at open time, even if the grid changes.
+  const [captureQuery, setCaptureQuery] = useState<ZGetBookmarksRequest | null>(null);
+  function handleOpenChange(nextOpen: boolean) {
+    if (nextOpen && !open) setCaptureQuery(query);
+    if (!nextOpen) setCaptureQuery(null);
+    setOpen(nextOpen);
+  }
+
   useEffect(() => () => setOpen(false), [setOpen]);
 
   const label = `${t("swipe.new_element", { defaultValue: "New element" })} (${getOS() === "macos" ? "⌘" : "Ctrl"} + E)`;
@@ -53,18 +54,22 @@ function NewItemDialog() {
         <TooltipTrigger asChild>
           <Button
             variant="outline"
-            className="fixed bottom-[calc(1.5rem+env(safe-area-inset-bottom))] right-6 z-50 size-14 rounded-full border-0 bg-foreground p-0 text-background shadow-lg hover:bg-foreground/85 hover:text-background dark:bg-foreground dark:hover:bg-foreground/85"
+            size="none"
+            className="h-10 w-10 shrink-0 gap-2 rounded-lg border-0 bg-foreground p-0 text-background hover:bg-foreground/85 hover:text-background dark:bg-foreground dark:hover:bg-foreground/85 md:w-auto md:px-3"
             aria-label={t("swipe.new_element", { defaultValue: "New element" })}
-            onClick={() => setOpen(true)}
+            onClick={() => handleOpenChange(true)}
           >
-            <Plus className="size-6" size={24} />
+            <Plus className="size-[18px]" size={18} />
+            <span className="hidden md:inline">{t("actions.add", { defaultValue: "Add" })}</span>
           </Button>
         </TooltipTrigger>
         <TooltipPortal>
           <TooltipContent>{label}</TooltipContent>
         </TooltipPortal>
       </Tooltip>
-      <EditorCard dialog={{ open, onOpenChange: setOpen }} />
+      <BookmarkGridContextProvider query={captureQuery ?? query}>
+        <EditorCard dialog={{ open, onOpenChange: handleOpenChange }} />
+      </BookmarkGridContextProvider>
     </>
   );
 }

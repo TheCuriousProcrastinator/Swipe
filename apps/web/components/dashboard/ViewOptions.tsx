@@ -50,7 +50,7 @@ import {
   SunMoon,
   LucideIcon,
   NotepadText,
-  Settings,
+  SlidersHorizontal,
   SquarePlus,
   Tag,
 } from "lucide-react";
@@ -70,7 +70,7 @@ const THEME_OPTIONS = [
   { value: "system", icon: Laptop, label: "options.system_mode" },
 ] as const;
 
-function ThemeSelector() {
+export function ThemeSelector() {
   const { t } = useTranslation();
   const { theme, setTheme } = useTheme();
 
@@ -109,8 +109,10 @@ function ThemeSelector() {
 
 export default function ViewOptions({
   showGridOptions = true,
+  showThemeOptions = true,
 }: {
   showGridOptions?: boolean;
+  showThemeOptions?: boolean;
 }) {
   const { t } = useTranslation();
   const layout = useBookmarkLayout();
@@ -197,10 +199,10 @@ export default function ViewOptions({
       <DropdownMenuTrigger asChild>
         <Button
           variant="ghost"
-          aria-label="Appearance"
+          aria-label={showThemeOptions ? "Appearance" : "View options"}
           className="select-none"
         >
-          <Settings className="size-[18px]" size={18} />
+          <SlidersHorizontal className="size-[18px]" size={18} />
         </Button>
       </DropdownMenuTrigger>
       <DropdownMenuContent
@@ -210,12 +212,12 @@ export default function ViewOptions({
         className="w-64"
       >
         <DropdownMenuLabel>
-          {t("swipe.appearance", { defaultValue: "Appearance" })}
+          {showThemeOptions ? t("swipe.appearance", { defaultValue: "Appearance" }) : t("swipe.view_options", { defaultValue: "View options" })}
         </DropdownMenuLabel>
-        <ThemeSelector />
+        {showThemeOptions && <ThemeSelector />}
         {showGridOptions && (
           <>
-        <DropdownMenuSeparator />
+        {showThemeOptions && <DropdownMenuSeparator />}
         <DropdownMenuLabel className="text-xs text-muted-foreground">
           {t("view_options.layout")}
         </DropdownMenuLabel>

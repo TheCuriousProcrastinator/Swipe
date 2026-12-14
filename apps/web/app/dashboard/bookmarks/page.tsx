@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import React from "react";
 import Bookmarks from "@/components/dashboard/bookmarks/Bookmarks";
+import { PageHeader } from "@/components/ui/page-header";
 import { useTranslation } from "@/lib/i18n/server";
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -14,7 +15,7 @@ export async function generateMetadata(): Promise<Metadata> {
 export default async function BookmarksPage() {
   return (
     <div>
-      <Bookmarks query={{ archived: false }} showEditorCard={true} />
+      <Bookmarks header={<PageHeader title="All elements" />} query={{ archived: false }} showEditorCard={true} />
     </div>
   );
 }

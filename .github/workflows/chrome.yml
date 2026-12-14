@@ -1,16 +1,6 @@
 name: Chrome Image
 
 on:
-  pull_request:
-    paths:
-      - ".github/workflows/chrome.yml"
-      - "docker/chrome/**"
-  push:
-    branches:
-      - main
-    paths:
-      - ".github/workflows/chrome.yml"
-      - "docker/chrome/**"
   workflow_dispatch:
 
 concurrency:

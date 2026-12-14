@@ -1,7 +1,9 @@
 "use client";
 
 import { useTranslation } from "@/lib/i18n/client";
-import { Bookmark, Search } from "lucide-react";
+import { Archive, Heart, LayoutGrid, Search } from "lucide-react";
+import { Empty, EmptyHeader, EmptyMedia, EmptyTitle, EmptyDescription } from "@/components/ui/empty";
+import { useBookmarkGridContext } from "@karakeep/shared-react/hooks/bookmark-grid-context";
 
 export default function NoBookmarksBanner({
   isSearch = false,
@@ -10,22 +12,25 @@ export default function NoBookmarksBanner({
   isSearch?: boolean;
 }) {
   const { t } = useTranslation();
-  const Icon = isSearch ? Search : Bookmark;
+  const grid = useBookmarkGridContext();
+  const favourite = !isSearch && grid?.favourited === true;
+  const archive = !isSearch && grid?.archived === true;
+  const Icon = isSearch ? Search : favourite ? Heart : archive ? Archive : LayoutGrid;
+  const title = isSearch ? t("search.no_results_title")
+    : favourite ? t("swipe.no_favourites", { defaultValue: "No favourites yet" })
+    : archive ? t("swipe.no_archived_elements", { defaultValue: "No archived elements yet" })
+    : t("swipe.no_elements", { defaultValue: "No elements yet" });
+  const description = isSearch ? t("search.no_results_description")
+    : favourite ? t("swipe.no_favourites_description", { defaultValue: "Mark elements as favourites to find them here." })
+    : archive ? t("swipe.no_archive_description", { defaultValue: "Archived elements will appear here." })
+    : t("swipe.no_elements_description", { defaultValue: "Save images, websites and notes to build your library." });
   return (
-    <div className="flex flex-col items-center justify-center rounded-lg bg-slate-50 p-10 text-center shadow-sm dark:border dark:bg-card dark:shadow-none">
-      <div className="mb-4 flex h-16 w-16 items-center justify-center rounded-full bg-slate-100 dark:bg-muted">
-        <Icon className="h-8 w-8 text-slate-400 dark:text-slate-300" />
-      </div>
-      <h3 className="mb-2 text-xl font-medium text-slate-700 dark:text-slate-100">
-        {isSearch
-          ? t("search.no_results_title")
-          : t("banners.no_bookmarks.title")}
-      </h3>
-      <p className="mb-6 max-w-md text-slate-500 dark:text-slate-400">
-        {isSearch
-          ? t("search.no_results_description")
-          : t("banners.no_bookmarks.description")}
-      </p>
-    </div>
+    <Empty className="min-h-56 border border-solid border-border/60 bg-muted/20">
+      <EmptyHeader>
+        <EmptyMedia variant="icon"><Icon /></EmptyMedia>
+        <EmptyTitle>{title}</EmptyTitle>
+        <EmptyDescription>{description}</EmptyDescription>
+      </EmptyHeader>
+    </Empty>
   );
 }

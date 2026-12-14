@@ -15,6 +15,7 @@ import {
 } from "@/components/ui/empty";
 import { useTranslation } from "@/lib/i18n/client";
 import { PageHeader } from "@/components/ui/page-header";
+import ContextualHeader from "../header/ContextualHeader";
 import { NewListButton } from "./NewListButton";
 import { cn } from "@/lib/utils";
 import {
@@ -212,14 +213,10 @@ export default function AllListsView({
   }, [lists.data]);
 
   return (
-    <div className="space-y-8">
+    <div className="space-y-4">
+      <ContextualHeader>
       <PageHeader
         title="Collections"
-        description={
-          lists.data.length > 0
-            ? `${lists.data.length} ${lists.data.length === 1 ? "collection" : "collections"}`
-            : undefined
-        }
         actions={
           <>
             <div className="flex gap-1 rounded-lg bg-muted p-1">
@@ -244,6 +241,8 @@ export default function AllListsView({
           </>
         }
       />
+      </ContextualHeader>
+      {lists.data.length > 0 && <p className="-mt-2 text-sm text-muted-foreground">{lists.data.length} {lists.data.length === 1 ? "collection" : "collections"}</p>}
       {pendingInvitations}
 
       {showGallery && <CollectionGallery lists={lists.data} />}
@@ -274,7 +273,7 @@ export default function AllListsView({
       {!hasOwnedLists && (
         <section className="space-y-3">
           <h2 className="text-base font-semibold">{"Your collections"}</h2>
-          <Empty className="border">
+          <Empty className="min-h-56 border border-solid border-border/60 bg-muted/20">
             <EmptyHeader>
               <EmptyMedia variant="icon">
                 <FolderPlus />

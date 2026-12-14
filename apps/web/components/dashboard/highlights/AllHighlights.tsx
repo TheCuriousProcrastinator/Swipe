@@ -223,7 +223,7 @@ export default function AllHighlights({
 
   if (isUnfilteredEmpty) {
     return (
-      <Empty className="border">
+      <Empty className="min-h-56 border border-solid border-border/60 bg-muted/20">
         <EmptyHeader>
           <EmptyMedia variant="icon">
             <Highlighter />
@@ -282,7 +282,7 @@ export default function AllHighlights({
           </section>
         ))}
         {allHighlights?.length === 0 && (
-          <Empty className="p-4 md:p-6">
+          <Empty className="min-h-56 border border-solid border-border/60 bg-muted/20">
             <EmptyHeader>
               <EmptyTitle className="text-base">
                 {t("highlights.no_matches")}

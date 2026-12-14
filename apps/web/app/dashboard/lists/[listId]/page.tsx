@@ -62,6 +62,7 @@ export default async function ListPage(props: {
         }}
         showDivider={false}
         showEditorCard={list.type === "manual" && canEdit}
+        headerIncludesActions
         header={<ListHeader initialData={list} />}
       />
     </BookmarkListContextProvider>

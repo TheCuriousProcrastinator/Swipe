@@ -19,7 +19,9 @@ import {
   DropdownMenuRadioItem,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import InfoTooltip from "@/components/ui/info-tooltip";
+import { Tooltip, TooltipContent, TooltipPortal, TooltipTrigger } from "@/components/ui/tooltip";
+import { PageHeader } from "@/components/ui/page-header";
+import { Empty, EmptyHeader, EmptyMedia, EmptyDescription } from "@/components/ui/empty";
 import { Input } from "@/components/ui/input";
 import { Skeleton } from "@/components/ui/skeleton";
 import { toast } from "@/components/ui/sonner";
@@ -200,12 +202,12 @@ export default function AllTagsView() {
 
         if (tags.length === 0) {
           return (
-            <div className="py-8 text-center">
-              <Tag className="mx-auto mb-4 h-12 w-12 text-gray-300" />
-              <p className="mb-4 text-gray-500">
-                {hasActiveSearch ? searchEmptyMessage : emptyMessage}
-              </p>
-            </div>
+            <Empty className="gap-2 p-4 md:p-5">
+              <EmptyHeader>
+                <EmptyMedia variant="icon"><Tag className="size-5" /></EmptyMedia>
+                <EmptyDescription>{hasActiveSearch ? searchEmptyMessage : emptyMessage}</EmptyDescription>
+              </EmptyHeader>
+            </Empty>
           );
         }
 
@@ -256,27 +258,30 @@ export default function AllTagsView() {
         />
       )}
       <div className="flex flex-col gap-4">
-        <div className="flex flex-wrap items-center justify-between gap-x-2 gap-y-3">
-          <h1 className="text-2xl font-semibold tracking-tight">Tags</h1>
-          <div className="flex flex-wrap items-center justify-end gap-2">
+        <PageHeader title="Tags" actions={<div className="flex min-h-10 flex-wrap items-center justify-end gap-0.5">
             <CreateTagModal />
             <BulkTagAction />
-            <Toggle
-              variant="outline"
-              className="bg-background"
-              aria-label={t("tags.drag_and_drop_merging")}
-              pressed={draggingEnabled}
-              onPressedChange={toggleDraggingEnabled}
-              disabled={isBulkEditEnabled}
-            >
-              <Combine className="mr-2 size-4" />
-              {t("tags.drag_and_drop_merging")}
-              <InfoTooltip size={15} className="my-auto ml-2" variant="explain">
-                <p>{t("tags.drag_and_drop_merging_info")}</p>
-              </InfoTooltip>
-            </Toggle>
-          </div>
-        </div>
+            <Tooltip delayDuration={100}>
+              <TooltipTrigger asChild>
+                <Toggle
+                  variant="default"
+                  className="size-9 p-0 max-sm:size-11"
+                  aria-label={t("tags.drag_and_drop_merging")}
+                  pressed={draggingEnabled}
+                  onPressedChange={toggleDraggingEnabled}
+                  disabled={isBulkEditEnabled}
+                >
+                  <Combine className="size-[18px]" />
+                </Toggle>
+              </TooltipTrigger>
+              <TooltipPortal>
+                <TooltipContent className="max-w-64 text-left">
+                  <div className="font-medium">{t("tags.drag_and_drop_merging")}</div>
+                  <div className="mt-1 opacity-80">{t("tags.drag_and_drop_merging_info")}</div>
+                </TooltipContent>
+              </TooltipPortal>
+            </Tooltip>
+        </div>} />
         <div className="flex flex-col gap-3">
           <div className="flex w-full items-center gap-2">
             <div className="flex-1">
