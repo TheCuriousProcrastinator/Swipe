@@ -15,6 +15,7 @@ import {
 } from "@karakeep/shared-react/hooks/lists";
 import { useTRPC } from "@karakeep/shared-react/trpc";
 import { BookmarkTypes } from "@karakeep/shared/types/bookmarks";
+import { captureAssetType, isFontFile, validFontSourceUrl } from "@karakeep/shared/swipe/fontTypes";
 import type { ZBookmarkTags } from "@karakeep/shared/types/tags";
 import { addBatchTag, removeBatchTag } from "./batchTags";
 import { zUploadResponseSchema } from "@karakeep/shared/types/uploads";
@@ -30,6 +31,7 @@ export const MAX_BATCH_FILES = 20;
 export interface CaptureItem extends BatchCheckpoint {
   id: number;
   file: File;
+  fontSourceUrl?: string;
 }
 
 export function useBatchCapture(enabled: boolean) {
@@ -76,12 +78,12 @@ export function useBatchCapture(enabled: boolean) {
     const accepted = files.filter(
       (file) =>
         file.type.startsWith("image/") ||
-        file.type === "application/pdf",
+        file.type === "application/pdf" || isFontFile(file),
     );
 
     if (accepted.length !== files.length) {
       toast({
-        description: "Choose image or PDF files.",
+        description: "Choose image, PDF or font files.",
         variant: "destructive",
       });
     }
@@ -124,6 +126,10 @@ export function useBatchCapture(enabled: boolean) {
   async function saveAll() {
     if (!enabled || busy.current || items.length === 0) return;
 
+    if (items.some(item => item.fontSourceUrl?.trim() && !validFontSourceUrl(item.fontSourceUrl.trim()))) {
+      toast({description:"Font source URLs must start with http:// or https://.",variant:"destructive"});
+      return;
+    }
     busy.current = true;
     setSaving(true);
     setStarted(true);
@@ -164,8 +170,8 @@ export function useBatchCapture(enabled: boolean) {
               const result = await createBookmark({
                 ...upload,
                 type: BookmarkTypes.ASSET,
-                assetType:
-                  upload.contentType === "application/pdf" ? "pdf" : "image",
+                assetType: captureAssetType(upload.contentType),
+                ...(captureAssetType(upload.contentType) === "font" && item.fontSourceUrl?.trim() ? {sourceUrl:item.fontSourceUrl.trim()} : {}),
                 source: "web",
                 archived: grid?.archived,
                 favourited: grid?.favourited,
@@ -234,6 +240,9 @@ export function useBatchCapture(enabled: boolean) {
 
   return {
     items,
+    setFontSourceUrl: (id:number,value:string) => {
+      if (!started && !busy.current) setItems(current=>current.map(item=>item.id===id ? {...item,fontSourceUrl:value}:item));
+    },
     tags,
     addTag: (tag: { tagName: string; tagId?: string }) => {
       if (!started && !busy.current) {

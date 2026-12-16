@@ -27,10 +27,13 @@ import {
   QueuePriority,
   QuotaService,
   SUPPORTED_BOOKMARK_ASSET_TYPES,
+  readAsset,
   triggerSearchReindex,
   VideoWorkerQueue,
 } from "@karakeep/shared-server";
 import serverConfig from "@karakeep/shared/config";
+import { isFontMime, MAX_FONT_BYTES, validFontSourceUrl } from "@karakeep/shared/swipe/fontTypes";
+import { readFontMetadata } from "@karakeep/shared/swipe/fontMetadata.server";
 import {
   EmbeddingClientFactory,
   InferenceClientFactory,
@@ -334,6 +337,7 @@ export const bookmarksAppRouter = router({
       if (input.type === BookmarkTypes.LINK && input.precrawledArchiveId) {
         await Asset.ensureOwnership(ctx, input.precrawledArchiveId);
       }
+      let fontInfo: ReturnType<typeof readFontMetadata> | null = null;
       if (input.type === BookmarkTypes.ASSET) {
         const uploadedAsset = await Asset.fromId(ctx, input.assetId);
         uploadedAsset.ensureOwnership();
@@ -345,6 +349,20 @@ export const bookmarksAppRouter = router({
             code: "BAD_REQUEST",
             message: "Unsupported asset type",
           });
+        }
+        if ((input.assetType === "font") !== isFontMime(uploadedAsset.asset.contentType)) {
+          throw new TRPCError({code:"BAD_REQUEST",message:"Font asset type does not match the uploaded file"});
+        }
+        if (input.assetType === "font") {
+          if (uploadedAsset.asset.size > MAX_FONT_BYTES || (input.sourceUrl && !validFontSourceUrl(input.sourceUrl))) {
+            throw new TRPCError({code:"BAD_REQUEST",message:"Invalid font size or source URL"});
+          }
+          try {
+            const {asset} = await readAsset({userId:ctx.user.id,assetId:input.assetId});
+            fontInfo = readFontMetadata(asset);
+          } catch {
+            throw new TRPCError({code:"BAD_REQUEST",message:"Unable to read font metadata"});
+          }
         }
       }
 
@@ -365,7 +383,7 @@ export const bookmarksAppRouter = router({
             .insert(bookmarks)
             .values({
               userId: ctx.user.id,
-              title: input.title,
+              title: input.title ?? (fontInfo?.title || undefined),
               type: input.type,
               archived: input.archived,
               favourited: input.favourited,
@@ -378,7 +396,8 @@ export const bookmarksAppRouter = router({
               // preprocessing has extracted their text. The asset preprocessing
               // worker already clears this back to null if it gives up before
               // enqueueing one.
-              summarizationStatus: "pending",
+              summarizationStatus: fontInfo ? null : "pending",
+              ...(fontInfo ? {taggingStatus:null, embeddingStatus:null} : {}),
             })
             .returning()
             .all()[0];
@@ -439,7 +458,7 @@ export const bookmarksAppRouter = router({
                   id: bookmark.id,
                   assetType: input.assetType,
                   assetId: input.assetId,
-                  content: null,
+                  content: fontInfo?.text ?? null,
                   metadata: null,
                   fileName: input.fileName ?? null,
                   sourceUrl: input.sourceUrl ?? null,
@@ -464,6 +483,7 @@ export const bookmarksAppRouter = router({
                 assetId: asset.assetId,
                 fileName: asset.fileName,
                 sourceUrl: asset.sourceUrl,
+                content: fontInfo?.text ?? null,
               };
               break;
             }
@@ -544,6 +564,8 @@ export const bookmarksAppRouter = router({
           break;
         }
         case BookmarkTypes.ASSET: {
+          // Font metadata is stored atomically at creation; never queue it as an image or PDF.
+          if (bookmark.content.assetType === "font") break;
           await AssetPreprocessingQueue.enqueue(
             {
               bookmarkId: bookmark.id,

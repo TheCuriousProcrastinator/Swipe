@@ -15,8 +15,14 @@ import { useBookmarkBulkMutations } from "@/lib/hooks/useBookmarkBulkActions";
 import type { UpdateBookmarkProps } from "@/lib/hooks/useBookmarkBulkActions";
 import { useTranslation } from "@/lib/i18n/client";
 import { cn } from "@/lib/utils";
+import { useQueueSocialArchives } from "@/lib/socialArchive";
+import { instagramPostUrl } from "@karakeep/shared/swipe/socialArchive";
+import { HardDriveDownload } from "lucide-react";
+import { prepareImageZip, saveImageZip } from "@/lib/downloadImageZip";
+import { BookmarkTypes } from "@karakeep/shared/types/bookmarks";
 import {
   CheckCheck,
+  Download,
   Hash,
   Link,
   List,
@@ -39,6 +45,8 @@ export default function BulkBookmarksAction() {
     useState(false);
   const [manageListsModal, setManageListsModalOpen] = useState(false);
   const [bulkTagModal, setBulkTagModalOpen] = useState(false);
+  const [downloadingImages, setDownloadingImages] = useState(false);
+  const downloadInProgress = useRef(false);
   const [portalContainer, setPortalContainer] = useState<HTMLElement | null>(
     null,
   );
@@ -54,6 +62,30 @@ export default function BulkBookmarksAction() {
   };
   const bulkActionsStore = useBulkActionsStore();
   const selectedBookmarks = bulkActionsStore.getSelectedBookmarks();
+  const socialArchive=useQueueSocialArchives();
+  const instagramIds=selectedBookmarks.filter(b=>!b.archived&&b.content.type===BookmarkTypes.LINK&&!!instagramPostUrl(b.content.url)).map(b=>b.id);
+  const selectedImages = selectedBookmarks.flatMap(({content}) =>
+    content.type === BookmarkTypes.ASSET && content.assetType === "image"
+      ? [{assetId: content.assetId, fileName: content.fileName, size: content.size}]
+      : [],
+  );
+  const downloadImages = async () => {
+    if (!selectedImages.length || downloadInProgress.current) return;
+    downloadInProgress.current = true;
+    setDownloadingImages(true);
+    const count = selectedImages.length;
+    const skipped = selectedBookmarks.length - count;
+    try {
+      const archive = await prepareImageZip(selectedImages);
+      saveImageZip(archive);
+      toast({description: `Download started: ${count} ${count === 1 ? "image" : "images"}${skipped ? ` (${skipped} non-image ${skipped === 1 ? "element" : "elements"} excluded)` : ""}.`});
+    } catch (error) {
+      toast({variant: "destructive", title: "Image ZIP failed", description: error instanceof Error ? error.message : "Unable to download selected images."});
+    } finally {
+      downloadInProgress.current = false;
+      setDownloadingImages(false);
+    }
+  };
   const {
     isBulkEditEnabled,
     listContext: withinListContext,
@@ -178,6 +210,20 @@ export default function BulkBookmarksAction() {
     selectedBookmarks.every((item) => item.archived === true);
 
   const actionList = [
+    {
+      name: `Archive media for ${instagramIds.length} Instagram ${instagramIds.length===1?"post":"posts"}`,
+      icon: <HardDriveDownload size={18} className="size-[18px]" />,
+      action: () => socialArchive.queue(instagramIds),
+      isPending: socialArchive.isPending,
+      hidden: !isBulkEditEnabled || instagramIds.length===0,
+    },
+    {
+      name: `Download ${selectedImages.length} ${selectedImages.length === 1 ? "image" : "images"} as ZIP${selectedImages.length < selectedBookmarks.length ? ` (${selectedBookmarks.length - selectedImages.length} excluded)` : ""}`,
+      icon: <Download size={18} className="size-[18px]" />,
+      action: () => downloadImages(),
+      isPending: downloadingImages,
+      hidden: !isBulkEditEnabled || selectedImages.length === 0,
+    },
     {
       name: isClipboardAvailable()
         ? t("actions.copy_link")

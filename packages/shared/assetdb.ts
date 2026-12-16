@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { FONT_MIME_TYPES } from "./swipe/fontTypes";
 
 export const enum ASSET_TYPES {
   IMAGE_GIF = "image/gif",
@@ -29,6 +30,7 @@ export const IMAGE_ASSET_TYPES: Set<string> = new Set<string>([
 
 // The assets that we allow the users to upload
 export const SUPPORTED_UPLOAD_ASSET_TYPES: Set<string> = new Set<string>([
+  ...FONT_MIME_TYPES,
   ...IMAGE_ASSET_TYPES,
   ...VIDEO_ASSET_TYPES,
   ASSET_TYPES.TEXT_HTML,
@@ -37,6 +39,7 @@ export const SUPPORTED_UPLOAD_ASSET_TYPES: Set<string> = new Set<string>([
 
 // The assets that we allow as a bookmark of type asset
 export const SUPPORTED_BOOKMARK_ASSET_TYPES: Set<string> = new Set<string>([
+  ...FONT_MIME_TYPES,
   ...IMAGE_ASSET_TYPES,
   ASSET_TYPES.APPLICATION_PDF,
 ]);

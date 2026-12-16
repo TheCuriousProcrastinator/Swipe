@@ -236,7 +236,7 @@ export class Bookmark extends BareBookmark {
         fileName: asset.fileName,
         sourceUrl: asset.sourceUrl,
         size: assets.find((a) => a.id == asset.assetId)?.size,
-        content: includeContent ? asset.content : null,
+        content: includeContent || asset.assetType === "font" ? asset.content : null,
       };
     }
 
@@ -644,7 +644,7 @@ export class Bookmark extends BareBookmark {
         bookmarkTexts: getTableColumns(bookmarkTexts),
         bookmarkAssets: {
           ...getTableColumns(bookmarkAssets),
-          content: contentColumn(bookmarkAssets.content),
+          content: input.includeContent ? bookmarkAssets.content : sql<string | null>`CASE WHEN ${bookmarkAssets.assetType} = 'font' THEN ${bookmarkAssets.content} ELSE NULL END`,
         },
       })
       .from(sq)
@@ -982,6 +982,8 @@ export class Bookmark extends BareBookmark {
         }
         case BookmarkTypes.ASSET: {
           switch (content.assetType) {
+            case "font":
+              return null;
             case "image":
               return `${getPublicSignedAssetUrl(content.assetId)}`;
             case "pdf": {

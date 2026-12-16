@@ -16,6 +16,7 @@ import { getAssetUrl } from "@karakeep/shared/utils/assetUtils";
 
 import { IconTooltip } from "./IconControl";
 import ImagePreview from "./ImagePreview";
+import FontPreview from "./FontPreview";
 import UnavailableViewOption from "./UnavailableViewOption";
 
 // 20 MB
@@ -141,6 +142,8 @@ export function AssetContentSection({
     throw new Error("Invalid content type");
   }
   switch (bookmark.content.assetType) {
+    case "font":
+      return <FontPreview key={bookmark.content.assetId} font={bookmark.content} />;
     case "image":
       return <ImageContentSection bookmark={bookmark} />;
     case "pdf":

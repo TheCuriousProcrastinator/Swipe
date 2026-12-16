@@ -20,6 +20,7 @@ export default function CardImage({
   className,
   isScreenshot = false,
   naturalAspect = false,
+  onError,
 }: {
   src: string;
   alt: string;
@@ -28,6 +29,7 @@ export default function CardImage({
   // little in dark mode, as they can be a lot brighter than what's around them.
   isScreenshot?: boolean;
   naturalAspect?: boolean;
+  onError?: () => void;
 }) {
   const [isSmall, setIsSmall] = useState(false);
 
@@ -37,6 +39,7 @@ export default function CardImage({
         unoptimized
         alt={alt}
         src={src}
+        onError={onError}
         width={800}
         height={600}
         className={cn(className, "block h-auto w-full")}
@@ -55,6 +58,7 @@ export default function CardImage({
       fill
       alt={alt}
       src={src}
+      onError={onError}
       className={cn(
         !isScreenshot && "dark:brightness-95",
         className,

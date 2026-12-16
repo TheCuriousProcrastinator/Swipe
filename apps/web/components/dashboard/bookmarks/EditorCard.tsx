@@ -32,6 +32,7 @@ import { BookmarkTypes } from "@karakeep/shared/types/bookmarks";
 import { useUploadAsset } from "../UploadDropzone";
 import BatchCapturePanel from "./BatchCapturePanel";
 import { useBatchCapture } from "./useBatchCapture";
+import { webLinkCapture } from "./webLinkCapture";
 
 interface MultiUrlImportState {
   urls: URL[];
@@ -116,7 +117,7 @@ export default function EditorCard({
 
     if (urls.length === 1) {
       // Only 1 url in the textfield --> simply import it
-      mutate({ type: BookmarkTypes.LINK, url: text });
+      mutate(webLinkCapture(text));
       return;
     }
     // multiple urls found --> ask the user if it should be imported as multiple URLs or as a text bookmark
@@ -337,7 +338,7 @@ export default function EditorCard({
                   loading={isPending}
                   onClick={() => {
                     multiUrlImportState.urls.forEach((url) =>
-                      mutate({ type: BookmarkTypes.LINK, url: url.toString() }),
+                      mutate(webLinkCapture(url.toString())),
                     );
                     setMultiUrlImportState(null);
                   }}

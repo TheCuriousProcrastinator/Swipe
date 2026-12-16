@@ -83,6 +83,8 @@ const zTypeMatcher = z.object({
   inverse: z.boolean(),
 });
 
+const zFontMatcher = z.object({type:z.literal("font"), inverse:z.boolean()});
+
 const zBrokenLinksMatcher = z.object({
   type: z.literal("brokenLinks"),
   brokenLinks: z.boolean(),
@@ -117,6 +119,7 @@ const zNonRecursiveMatcher = z.union([
   zIsTaggedMatcher,
   zIsInListMatcher,
   zTypeMatcher,
+  zFontMatcher,
   zRssFeedNameMatcher,
   zBrokenLinksMatcher,
   zHasNotesMatcher,
@@ -144,6 +147,7 @@ export const zMatcherSchema: z.ZodType<Matcher> = z.lazy(() => {
     zIsTaggedMatcher,
     zIsInListMatcher,
     zTypeMatcher,
+    zFontMatcher,
     zRssFeedNameMatcher,
     zBrokenLinksMatcher,
     zHasNotesMatcher,

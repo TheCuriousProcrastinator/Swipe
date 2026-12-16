@@ -24,7 +24,7 @@ import {
 import serverConfig from "@karakeep/shared/config";
 import logger from "@karakeep/shared/logger";
 
-import { shutdownPromise } from "./exit";
+import { exitAbortController, shutdownPromise } from "./exit";
 import { buildServer } from "./server";
 
 let backupSchedulingWorker:
@@ -184,6 +184,8 @@ async function main() {
   );
 
   await startQueue();
+  const { runSocialArchives } = await import("./workers/swipe/socialArchiveWorker");
+  const socialArchivePromise = runSocialArchives(exitAbortController.signal);
 
   if (workers.some((w) => w.name === "feed")) {
     feedRefreshingWorker?.start();
@@ -206,6 +208,7 @@ async function main() {
     Promise.all([
       ...workers.map(({ worker }) => worker.run()),
       httpServer.serve(),
+      socialArchivePromise,
       ...(importWorkerPromise ? [importWorkerPromise] : []),
     ]).catch((err: unknown) => {
       exitCode = 1;

@@ -70,6 +70,8 @@ import { SwipeIntelligenceSection } from "./SwipeIntelligenceSection";
 import { imagePreviewTitle } from "./previewPresentation";
 import { hostname } from "./SavedPageOverview";
 import { TextContentSection } from "./TextContentSection";
+import SocialArchiveContent from "./SocialArchiveContent";
+import { instagramPostUrl } from "@karakeep/shared/swipe/socialArchive";
 
 const NARROW_TAB_CLASS =
   "h-9 px-2 hover:text-foreground data-[state=active]:bg-muted data-[state=active]:shadow-sm data-[state=active]:ring-1 data-[state=active]:ring-border max-sm:h-11 [@media(pointer:coarse)]:h-11";
@@ -500,12 +502,12 @@ export default function BookmarkPreview({
     compactToolbar?: boolean;
     onShowContent?: () => void;
   }) => {
-    if (isBookmarkStillCrawling(bookmark)) {
+    if (isBookmarkStillCrawling(bookmark) && bookmark.content.type !== BookmarkTypes.LINK) {
       return <ContentLoading />;
     }
     switch (bookmark.content.type) {
-      case BookmarkTypes.LINK:
-        return (
+      case BookmarkTypes.LINK: {
+        const original = isBookmarkStillCrawling(bookmark) ? <ContentLoading /> : (
           <LinkContentSection
             key={bookmark.id}
             bookmark={bookmark}
@@ -516,6 +518,11 @@ export default function BookmarkPreview({
             onShowContent={slots.onShowContent}
           />
         );
+        const instagram = instagramPostUrl(bookmark.content.url);
+        return isOwner && instagram ? (
+          <SocialArchiveContent key={bookmark.id} bookmarkId={bookmark.id} originalUrl={instagram}>{original}</SocialArchiveContent>
+        ) : original;
+      }
       case BookmarkTypes.TEXT:
         return (
           <TextContentSection
@@ -571,7 +578,7 @@ export default function BookmarkPreview({
           <SwipeIntelligenceSection key={bookmark.id + ":" + bookmark.content.assetId}
             bookmark={bookmark} assetId={bookmark.content.assetId} />
         )}
-      <SummarizeBookmarkArea bookmark={bookmark} readOnly={!isOwner} />
+      {!(bookmark.content.type === BookmarkTypes.ASSET && bookmark.content.assetType === "font") && <SummarizeBookmarkArea bookmark={bookmark} readOnly={!isOwner} />}
       <HighlightsBox bookmarkId={bookmark.id} readOnly={!isOwner} />
       <Separator />
       <AttachmentBox bookmark={bookmark} readOnly={!isOwner} />

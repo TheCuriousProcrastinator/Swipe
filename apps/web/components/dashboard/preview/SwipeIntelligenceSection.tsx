@@ -6,6 +6,7 @@ import { Plus, Check, Copy, Pencil, ChevronRight, Sparkles } from "lucide-react"
 import SidebarSectionHeading from "@/components/shared/sidebar/SidebarSectionHeading";
 import { Button } from "@/components/ui/button";
 import { Separator } from "@/components/ui/separator";
+import { SourceDiscoverySection } from "./SourceDiscoverySection";
 import { toast } from "@/components/ui/sonner";
 import { useTRPC } from "@karakeep/shared-react/trpc";
 import { useUpdateBookmarkTags } from "@karakeep/shared-react/hooks/bookmarks";
@@ -96,6 +97,7 @@ export function SwipeIntelligenceSection({ bookmark, assetId }: { bookmark: ZBoo
           </div>
         </details>
       </>}
+      <SourceDiscoverySection key={`${bookmark.id}:${assetId}`} bookmarkId={bookmark.id} assetId={assetId} suggestedText={result?.visible_text || result?.description} />
     </section>
   );
 }

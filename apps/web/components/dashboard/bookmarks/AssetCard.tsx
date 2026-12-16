@@ -17,6 +17,7 @@ import {
 
 import { BookmarkLayoutAdaptingCard } from "./BookmarkLayoutAdaptingCard";
 import CardImage from "./CardImage";
+import FontSpecimen from "./FontSpecimen";
 import FooterLinkURL from "./FooterLinkURL";
 
 function AssetImage({
@@ -35,6 +36,8 @@ function AssetImage({
     null,
   );
   switch (bookmarkedAsset.assetType) {
+    case "font":
+      return <Link href={`/dashboard/preview/${bookmark.id}`} tabIndex={-1} aria-hidden className="absolute inset-0"><FontSpecimen assetId={bookmarkedAsset.assetId} className={className} /></Link>;
     case "image": {
       return (
         // The title goes to the same place

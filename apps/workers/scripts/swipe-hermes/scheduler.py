@@ -83,7 +83,7 @@ def dispatch():
             if not (STATE / 'enabled').is_file():
                 return record('paused')
             done = runner.analyze(automatic=True)
-            return record('analyzed' if done else 'idle')
+            return record('source-researched' if done == 'source-researched' else 'analyzed' if done else 'idle')
     except runner.Busy:
         return record('busy')
     except runner.Deferred as e:

@@ -16,6 +16,8 @@ import {
 } from "@karakeep/shared-server";
 import serverConfig from "@karakeep/shared/config";
 import { AuthedContext } from "@karakeep/trpc";
+import { fontMime, isFontFile, MAX_FONT_BYTES } from "@karakeep/shared/swipe/fontTypes";
+import { readFontMetadata } from "@karakeep/shared/swipe/fontMetadata.server";
 
 const MAX_UPLOAD_SIZE_BYTES = serverConfig.maxAssetSizeMb * 1024 * 1024;
 
@@ -65,7 +67,17 @@ export async function uploadAsset(
     data = formData.image;
   }
 
-  const detectedType = await fileTypeFromBlob(data);
+  if (isFontFile(data) && data.size > Math.min(MAX_FONT_BYTES, MAX_UPLOAD_SIZE_BYTES)) {
+    return {error: "Font exceeds the 16 MiB limit", status: 413};
+  }
+  const detectedType = await fileTypeFromBlob(data).catch(error => { if (isFontFile(data)) return undefined; throw error; });
+  const detectedFont = fontMime(detectedType?.ext);
+  if (isFontFile(data) || detectedFont) {
+    if (!detectedFont) return {error: "Invalid or unsupported font file", status: 400};
+    if (data.size > Math.min(MAX_FONT_BYTES, MAX_UPLOAD_SIZE_BYTES)) return {error: "Font exceeds the upload limit", status: 413};
+    try { readFontMetadata(Buffer.from(await data.arrayBuffer())); }
+    catch { return {error: "Invalid or unsupported font file", status: 400}; }
+  }
   const fallbackType =
     data.type && data.type.trim().length > 0 ? data.type : null;
   // Security: reject browser-provided MIME when we cannot sniff a valid type.
@@ -73,7 +85,7 @@ export async function uploadAsset(
     return { error: "Unsupported asset type", status: 400 };
   }
   const contentType =
-    detectedType?.mime ?? fallbackType ?? "application/octet-stream";
+    detectedFont ?? detectedType?.mime ?? fallbackType ?? "application/octet-stream";
 
   // Replace all non-ascii characters with underscores
   const fileName = data.name.replace(/[^\x20-\x7E]/g, "_");

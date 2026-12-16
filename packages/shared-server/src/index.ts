@@ -6,3 +6,9 @@ export * from "./queues";
 export * from "./eventLogger";
 export * from "./tracing";
 export * from "./eventLogTypes";
+
+export * from "./socialArchiveConfig";
+
+export * from "./sourceDiscoveryConfig";
+
+export * from "./sourceResearchStore";

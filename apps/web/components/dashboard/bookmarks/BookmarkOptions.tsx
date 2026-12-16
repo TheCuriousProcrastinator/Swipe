@@ -33,7 +33,11 @@ import useUpload from "@/lib/hooks/upload-file";
 import { useMediaQuery } from "@/lib/hooks/useMediaQuery";
 import { useTranslation } from "@/lib/i18n/client";
 import { cn } from "@/lib/utils";
+import { useQueueSocialArchives } from "@/lib/socialArchive";
+import { instagramPostUrl } from "@karakeep/shared/swipe/socialArchive";
+import { canCopyImage, copyStoredImage } from "@/lib/copyStoredImage";
 import {
+  Copy,
   Download,
   FileDown,
   FileText,
@@ -75,6 +79,7 @@ import {
 import { useRemoveBookmarkFromList } from "@karakeep/shared-react/hooks/lists";
 import { BookmarkTypes } from "@karakeep/shared/types/bookmarks";
 import { getAssetUrl } from "@karakeep/shared/utils/assetUtils";
+import { getWebsiteCover, websiteCoverFileName } from "@karakeep/shared/swipe/websiteCover";
 import { getBookmarkDisplayTitle } from "@karakeep/shared/utils/bookmarkUtils";
 
 import { BookmarkedTextEditor } from "./BookmarkedTextEditor";
@@ -253,6 +258,7 @@ export default function BookmarkOptions({
 
   const clientConfig = useClientConfig();
   const demoMode = !!clientConfig.demoMode;
+  const socialArchive = useQueueSocialArchives();
 
   // Check if the current user owns this bookmark
   const isOwner = session?.user?.id === bookmark.userId;
@@ -302,7 +308,7 @@ export default function BookmarkOptions({
 
   const bannerFileInputRef = useRef<HTMLInputElement>(null);
 
-  const { mutate: uploadBannerAsset } = useUpload({
+  const { mutate: uploadBannerAsset, isPending: isUploadingBanner } = useUpload({
     onError: (e) => {
       toast.error(e.error, { id: getBannerSonnerId(bookmark.id) });
     },
@@ -379,10 +385,21 @@ export default function BookmarkOptions({
   const handleBannerFileChange = (event: ChangeEvent<HTMLInputElement>) => {
     const files = event.target.files;
     if (files && files.length > 0) {
-      const file = files[0];
-      const existingBanner = bookmark.assets.find(
-        (asset) => asset.assetType === "bannerImage",
-      );
+      let file = files[0];
+      event.target.value = "";
+      const isWebsite = bookmark.content.type === BookmarkTypes.LINK;
+      const existingBanner = isWebsite
+        ? getWebsiteCover(bookmark.assets)
+        : bookmark.assets.find((asset) => asset.assetType === "bannerImage");
+      if (isWebsite) {
+        const mime = file.type || (/\.png$/i.test(file.name) ? "image/png" : /\.webp$/i.test(file.name) ? "image/webp" : /\.jpe?g$/i.test(file.name) ? "image/jpeg" : "");
+        const name = websiteCoverFileName(mime);
+        if (!name || !file.size || file.size > 8 * 1024 * 1024) {
+          toast.error("Choose a JPEG, PNG or WebP image up to 8 MB.");
+          return;
+        }
+        file = new File([file], name, { type: mime });
+      }
 
       if (existingBanner) {
         toast.loading(t("toasts.bookmarks.uploading_banner"), {
@@ -407,7 +424,7 @@ export default function BookmarkOptions({
               bookmarkId: bookmark.id,
               asset: {
                 id: resp.assetId,
-                assetType: "bannerImage",
+                assetType: isWebsite ? "userUploaded" : "bannerImage",
               },
             });
           },
@@ -507,6 +524,30 @@ export default function BookmarkOptions({
       },
     ],
     [
+      {
+        id: "copy-image",
+        title: "Copy image",
+        icon: <Copy className="size-4" />,
+        visible: bookmark.content.type === BookmarkTypes.ASSET && bookmark.content.assetType === "image",
+        disabled: !isClipboardAvailable || !canCopyImage(),
+        onClick: async () => {
+          if (bookmark.content.type !== BookmarkTypes.ASSET || bookmark.content.assetType !== "image") return;
+          try {
+            await copyStoredImage(getAssetUrl(bookmark.content.assetId));
+            toast.success("Image copied to clipboard");
+          } catch (error) {
+            toast.error(error instanceof Error ? error.message : "Unable to copy image. Download the original instead.");
+          }
+        },
+      },
+      {
+        id: "archive-instagram-media",
+        title: "Archive media",
+        icon: <HardDriveDownload className="size-4" />,
+        visible: isOwner && !bookmark.archived && bookmark.content.type === BookmarkTypes.LINK && !!instagramPostUrl(bookmark.content.url),
+        disabled: demoMode || socialArchive.isPending,
+        onClick: () => socialArchive.queue([bookmark.id]),
+      },
       {
         id: "copy-link",
         title: t("actions.copy_link"),
@@ -661,12 +702,14 @@ export default function BookmarkOptions({
       },
       {
         id: "replace-banner",
-        title: bookmark.assets.find((a) => a.assetType === "bannerImage")
-          ? t("actions.replace_banner")
-          : t("actions.add_banner"),
+        title: bookmark.content.type === BookmarkTypes.LINK
+          ? (getWebsiteCover(bookmark.assets) ? "Change cover" : "Add cover")
+          : bookmark.assets.find((a) => a.assetType === "bannerImage")
+            ? t("actions.replace_banner")
+            : t("actions.add_banner"),
         icon: <ImagePlus className="size-4" />,
         visible: isOwner,
-        disabled: demoMode || isAttaching || isReplacing,
+        disabled: demoMode || isUploadingBanner || isAttaching || isReplacing,
         onClick: () => bannerFileInputRef.current?.click(),
       },
     ],

@@ -502,7 +502,7 @@ export const bookmarkAssets = sqliteTable("bookmarkAssets", {
     .primaryKey()
     .$defaultFn(() => createId())
     .references(() => bookmarks.id, { onDelete: "cascade" }),
-  assetType: text("assetType", { enum: ["image", "pdf"] }).notNull(),
+  assetType: text("assetType", { enum: ["image", "pdf", "font"] }).notNull(),
   assetId: text("assetId").notNull(),
   content: text("content"),
   metadata: text("metadata"),
@@ -533,6 +533,47 @@ export const swipeImageIntelligence = sqliteTable("swipeImageIntelligence", {
   error: text("error"),
   updatedAt: integer("updatedAt", {mode:"timestamp_ms"}).notNull(),
 });
+
+// Instagram archive metadata is separate from the existing website preview and attachment model.
+export const swipeSocialArchives = sqliteTable("swipeSocialArchives", {
+  bookmarkId: text("bookmarkId").notNull().primaryKey().references(() => bookmarks.id, { onDelete: "cascade" }),
+  url: text("url").notNull(),
+  status: text("status", { enum: ["pending", "running", "archived", "partial", "unavailable", "uncertain"] }).notNull(),
+  requestId: text("requestId"),
+  runId: text("runId"),
+  creator: text("creator"),
+  caption: text("caption"),
+  publishedAt: text("publishedAt"),
+  media: text("media", {mode:"json"}).$type<import("@karakeep/shared/swipe/socialArchive").SocialMedia[]>(),
+  updatedAt: integer("updatedAt", {mode:"timestamp_ms"}).notNull(),
+});
+
+// Deliberately no bookmark foreign key: deleting an element must not reset spending.
+export const swipeSocialCharges = sqliteTable("swipeSocialCharges", {
+  id: text("id").notNull().primaryKey(),
+  month: text("month").notNull(),
+  reservedMicros: integer("reservedMicros").notNull(),
+  settledMicros: integer("settledMicros"),
+  runId: text("runId"),
+  claimedAt: integer("claimedAt", {mode:"timestamp_ms"}).notNull(),
+  finishedAt: integer("finishedAt", {mode:"timestamp_ms"}),
+}, t=>[index("swipeSocialCharges_month_idx").on(t.month)]);
+
+// Source discovery evidence is not confirmed attribution. Tied to a specific image asset.
+export const swipeSourceDiscovery = sqliteTable("swipeSourceDiscovery", {
+  bookmarkId: text("bookmarkId").notNull().primaryKey().references(() => bookmarks.id, { onDelete: "cascade" }),
+  assetId: text("assetId").notNull(),
+  requestId: text("requestId").notNull(),
+  status: text("status", { enum: ["running", "success", "uncertain"] }).notNull(),
+  evidence: text("evidence", {mode:"json"}).$type<import("@karakeep/shared/swipe/sourceDiscovery").SourceEvidence>(),
+  updatedAt: integer("updatedAt", {mode:"timestamp_ms"}).notNull(),
+});
+// Independent accounting survives bookmark deletion.
+export const swipeSourceRequests = sqliteTable("swipeSourceRequests", {
+  id: text("id").notNull().primaryKey(),
+  month: text("month").notNull(),
+  createdAt: integer("createdAt", {mode:"timestamp_ms"}).notNull(),
+}, t=>[index("swipeSourceRequests_month_idx").on(t.month)]);
 
 export const bookmarkTags = sqliteTable(
   "bookmarkTags",

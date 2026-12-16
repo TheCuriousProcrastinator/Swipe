@@ -4,7 +4,10 @@ import { useEffect, useRef, useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { Button } from "@/components/ui/button";
+import { canCopyImage, copyStoredImage, isLocalImageAssetUrl } from "@/lib/copyStoredImage";
+import { toast } from "sonner";
 import {
+  Copy,
   ExternalLink,
   Maximize,
   Minus,
@@ -34,6 +37,9 @@ export default function ImagePreview({
   const [naturalSize, setNaturalSize] = useState<ImageSize | null>(null);
   const [zoomIndex, setZoomIndex] = useState(0);
   const [failed, setFailed] = useState(false);
+  const [clipboardAvailable, setClipboardAvailable] = useState(false);
+  const [copying, setCopying] = useState(false);
+  useEffect(() => { setClipboardAvailable(canCopyImage()); }, []);
   const [dragging, setDragging] = useState(false);
   const dragged = useRef(false);
 
@@ -242,6 +248,26 @@ export default function ImagePreview({
           </Button>
         </div>
 
+        {isLocalImageAssetUrl(src) && (
+          <Button
+            type="button" variant="ghost" size="sm"
+            className="text-muted-foreground max-sm:h-11"
+            disabled={!clipboardAvailable || failed || copying}
+            onClick={async () => {
+              setCopying(true);
+              try {
+                await copyStoredImage(src);
+                toast.success("Image copied to clipboard");
+              } catch (error) {
+                toast.error(error instanceof Error ? error.message : "Unable to copy image. Download the original instead.");
+              } finally {
+                setCopying(false);
+              }
+            }}>
+            <Copy className="size-4" />
+            {copying ? "Copying…" : "Copy image"}
+          </Button>
+        )}
         <Button
           asChild
           variant="ghost"

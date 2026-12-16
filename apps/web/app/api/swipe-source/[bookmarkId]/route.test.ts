@@ -1,0 +1,33 @@
+import {beforeEach,afterEach,describe,expect,it,vi} from "vitest";
+import {db} from "@karakeep/db";
+import {assets,AssetTypes,bookmarks,bookmarkAssets,users,swipeSourceDiscovery,swipeSourceRequests} from "@karakeep/db/schema";
+import {BookmarkTypes} from "@karakeep/shared/types/bookmarks";
+import {eq} from "drizzle-orm";
+import {claimSourceResearch,currentSourceResearch,finishSourceResearch,pendingSourceResearch} from "@karakeep/shared-server";
+import {GET,POST} from "./route";
+const {session}=vi.hoisted(()=>({session:vi.fn()}));
+vi.mock("@/server/auth",()=>({getServerAuthSession:session}));
+vi.mock("@karakeep/db",async(importOriginal)=>{const actual=await importOriginal<typeof import("@karakeep/db")>();const {getInMemoryDB}=await import("@karakeep/db/drizzle");return {...actual,db:getInMemoryDB(true)};});
+const context={params:Promise.resolve({bookmarkId:"image"})};
+const url="https://swipe.example/api/swipe-source/image";
+const req=(valid=true,query:unknown="A public ad",assetId="asset")=>POST(new Request(url,{method:"POST",headers:valid?{"x-swipe-source-discovery":"1","sec-fetch-site":"same-origin"}:{},body:JSON.stringify({assetId,query})}),context);
+const get=()=>GET(new Request(url),context);
+const result={status:"candidates",attribution:"unverified",candidates:[{url:"https://example.com/ad",title:"Ad"}],research_summary:"Secondary source"};
+const upstream=vi.fn();
+beforeEach(()=>{
+ db.delete(swipeSourceDiscovery).run();db.delete(swipeSourceRequests).run();db.delete(assets).run();db.delete(bookmarkAssets).run();db.delete(bookmarks).run();db.delete(users).run();
+ db.insert(users).values({id:"owner",name:"Owner",email:"owner@example.test"}).run();
+ db.insert(bookmarks).values({id:"image",type:BookmarkTypes.ASSET,userId:"owner",note:"keep"}).run();
+ db.insert(bookmarkAssets).values({id:"image",assetId:"asset",assetType:"image"}).run();
+ db.insert(assets).values({id:"asset",assetType:AssetTypes.BOOKMARK_ASSET,userId:"owner",bookmarkId:"image",contentType:"image/png",size:4}).run();
+ session.mockResolvedValue({user:{id:"owner"}});upstream.mockReset();vi.stubGlobal("fetch",upstream);
+});
+afterEach(()=>vi.unstubAllGlobals());
+describe("manual native source research",()=>{
+ it("GET is read only and POST requires origin, owner and explicit current asset",async()=>{expect(await (await get()).json()).toMatchObject({status:"ready",used:0});expect((await req(false)).status).toBe(403);expect((await req(true,"", "asset")).status).toBe(400);expect((await req(true,"ad","old")).status).toBe(404);session.mockResolvedValue({user:{id:"other"}});expect((await get()).status).toBe(404);expect((await req()).status).toBe(403);session.mockResolvedValue(null);expect((await req()).status).toBe(401);expect(upstream).not.toHaveBeenCalled();});
+ it("queues one request, claims it once, persists cited evidence and preserves notes",async()=>{expect((await req()).status).toBe(202);expect((await req()).status).toBe(409);expect(await(await get()).json()).toMatchObject({status:"queued",used:1});expect(pendingSourceResearch(db)).toBe(true);const job=claimSourceResearch(db)!;expect(job.query).toBe("A public ad");expect(claimSourceResearch(db)).toBeNull();expect(currentSourceResearch(db,job.requestId)).toBe(true);expect(finishSourceResearch(db,job.requestId,"success",result)).toBe(true);expect(await(await get()).json()).toMatchObject({status:"success",result});expect(db.select().from(bookmarks).get()?.note).toBe("keep");expect(upstream).not.toHaveBeenCalled();});
+ it("preserves historical Vision evidence without sending a new image",async()=>{const legacy={labels:["old"],candidates:[],fullMatches:1,partialMatches:0};db.insert(swipeSourceDiscovery).values({bookmarkId:"image",assetId:"asset",requestId:"old",status:"success",evidence:legacy,updatedAt:new Date()}).run();expect((await req()).status).toBe(202);const job=claimSourceResearch(db)!;finishSourceResearch(db,job.requestId,"success",result);expect(await(await get()).json()).toMatchObject({legacy,result});expect(upstream).not.toHaveBeenCalled();});
+ it("does not retry uncertain or expired jobs and rejects changed assets",async()=>{await req();const job=claimSourceResearch(db)!;db.update(bookmarks).set({archived:true}).where(eq(bookmarks.id,"image")).run();expect(currentSourceResearch(db,job.requestId)).toBe(false);expect(finishSourceResearch(db,job.requestId,"success",result)).toBe(false);expect(pendingSourceResearch(db)).toBe(false);expect(await(await get()).json()).toMatchObject({status:"uncertain",result:null});});
+ it("blocks multiple accounts and monthly exhaustion",async()=>{db.insert(users).values({id:"other",name:"Other",email:"other@example.test"}).run();expect((await req()).status).toBe(403);db.delete(users).where(eq(users.id,"other")).run();const now=new Date();for(let i=0;i<900;i++)db.insert(swipeSourceRequests).values({id:`prior-${i}`,month:now.toISOString().slice(0,7),createdAt:now}).run();expect((await req()).status).toBe(429);expect(upstream).not.toHaveBeenCalled();});
+ it("retains accounting after bookmark deletion",async()=>{await req();const job=claimSourceResearch(db)!;db.delete(bookmarks).run();expect(finishSourceResearch(db,job.requestId,"success",result)).toBe(false);expect(db.select().from(swipeSourceRequests).all()).toHaveLength(1);});
+});

@@ -345,6 +345,8 @@ async function inferTags(
     );
   } else if (bookmark.asset) {
     switch (bookmark.asset.assetType) {
+      case "font":
+        return null;
       case "image":
         response = await inferTagsFromImage(
           jobId,

@@ -1,7 +1,7 @@
 // Local operator-only CLI invoked through docker exec. Not exposed via HTTP.
 import 'dotenv/config';
 import sharp from 'sharp';
-import {readAsset,loadAllPlugins} from '@karakeep/shared-server';
+import {readAsset,loadAllPlugins,pendingSourceResearch,claimSourceResearch,currentSourceResearch,finishSourceResearch} from '@karakeep/shared-server';
 import {getSearchClient} from '@karakeep/shared/search';
 import {db} from '@karakeep/db';
 import {bookmarks,bookmarkAssets,swipeImageIntelligence,swipeImagePalettes} from '@karakeep/db/schema';
@@ -21,6 +21,13 @@ async function main(){
   const [cmd,arg,outcome]=process.argv.slice(2);
   let result:unknown;
   switch(cmd){
+    case 'source-pending':result=pendingSourceResearch(db);break;
+    case 'source-claim':result=claimSourceResearch(db);break;
+    case 'source-current':result=currentSourceResearch(db,arg);break;
+    case 'source-finish':{
+      if(outcome!=='success'&&outcome!=='uncertain')throw new Error('Invalid source outcome');
+      result=finishSourceResearch(db,arg,outcome,await stdinJson());break;
+    }
     case 'status':result=intelligenceStatus();break;
     case 'inventory':result=libraryInventory();break;
     case 'automatic-allowed':result=automaticRequestAllowed(arg);break;

@@ -175,6 +175,8 @@ MATCHER.setPattern(
                 inverse: !!minus,
               },
             };
+          case "font":
+            return {text:"",matcher:{type:"font",inverse:!!minus}};
           case "broken":
             return {
               text: "",

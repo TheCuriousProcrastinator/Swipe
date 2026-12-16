@@ -198,6 +198,8 @@ function MatcherComp({ matcher }: { matcher: Matcher }) {
           <TableCell>{matcher.feedName}</TableCell>
         </TableRow>
       );
+    case "font":
+      return <TableRow><TableCell>{matcher.inverse ? "Is not a font" : "Is a font"}</TableCell><TableCell>Font</TableCell></TableRow>;
     case "type":
       return (
         <TableRow>

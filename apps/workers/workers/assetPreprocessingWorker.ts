@@ -426,6 +426,12 @@ async function run(req: DequeuedJob<AssetPreprocessingRequest>) {
     );
   }
 
+  if (bookmark.asset.assetType === "font") {
+    // Repair/admin queues may include new asset types. Fonts have no image processing.
+    await db.update(bookmarks).set({taggingStatus:null,summarizationStatus:null,embeddingStatus:null}).where(eq(bookmarks.id, bookmarkId));
+    await triggerSearchReindex(bookmarkId, {priority:req.priority,groupId:bookmark.userId});
+    return;
+  }
   const { asset, metadata } = await readAsset({
     userId: bookmark.userId,
     assetId: bookmark.asset.assetId,

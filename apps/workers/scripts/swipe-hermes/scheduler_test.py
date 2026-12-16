@@ -25,16 +25,33 @@ class RunnerTests(unittest.TestCase):
         self.managed = self.stack.enter_context(patch.object(runner, 'managed_python', return_value='/mock/python'))
         self.quota = self.stack.enter_context(patch.object(runner, 'quota'))
         self.cli = self.stack.enter_context(patch.object(runner, 'cli'))
+        self.cli.side_effect = self.idle_cli
         self.finish = self.stack.enter_context(patch.object(runner, 'finish'))
         self.run = self.stack.enter_context(patch.object(runner.subprocess, 'run'))
         self.out = self.stack.enter_context(contextlib.redirect_stdout(io.StringIO()))
         self.stack.enter_context(contextlib.redirect_stderr(io.StringIO()))
 
+    def idle_cli(self, command, *args, **kwargs):
+        if command == 'source-pending':
+            return False
+        if command == 'inventory':
+            return self.cli.return_value
+        raise AssertionError('Unexpected CLI command: ' + command)
+
     def test_idle_no_quota_no_dispatch(self):
         self.cli.return_value = inventory(eligible=0)
         self.assertFalse(runner.analyze(automatic=True))
-        self.cli.assert_called_once_with('inventory')
+        self.assertEqual([c.args for c in self.cli.call_args_list], [('source-pending',), ('inventory',)])
         self.managed.assert_not_called()
+        self.quota.assert_not_called()
+        self.run.assert_not_called()
+
+    def test_source_dispatch_precedes_image_analysis(self):
+        with patch('source_research.dispatch', return_value=True) as dispatch:
+            self.assertEqual(runner.analyze(automatic=True), 'source-researched')
+        dispatch.assert_called_once_with()
+        self.safe.assert_called_once_with()
+        self.cli.assert_not_called()
         self.quota.assert_not_called()
         self.run.assert_not_called()
 
@@ -87,13 +104,13 @@ class RunnerTests(unittest.TestCase):
             self.quota.side_effect = runner.Deferred(code)
             with self.assertRaisesRegex(runner.Deferred, code):
                 runner.analyze(automatic=True)
-        self.assertTrue(all(c.args == ('inventory',) for c in self.cli.call_args_list))
+        self.assertEqual([c.args for c in self.cli.call_args_list], [('source-pending',), ('inventory',)] * 2)
         self.run.assert_not_called()
 
     def prepare_job(self, index=True):
         self.job = {'bookmarkId': 'mock-id', 'requestId': 'request', 'image': 'aW1hZ2U='}
         self.cli.side_effect = lambda command, *args, **kwargs: {
-            'inventory': inventory(), 'claim': self.job, 'reindex': index, 'automatic-allowed': True}[command]
+            'source-pending': False, 'inventory': inventory(), 'claim': self.job, 'reindex': index, 'automatic-allowed': True}[command]
         def vision(args, **kwargs):
             result = {'answer': json.dumps({'description': 'PRIVATE TEXT', 'keywords': ['poster'],
                                             'creative_insight': '', 'visible_text': 'PRIVATE TEXT'})}
@@ -109,7 +126,7 @@ class RunnerTests(unittest.TestCase):
         self.assertEqual(self.run.call_count, 1)
         self.assertIn(('reindex', 'mock-id'), [c.args for c in self.cli.call_args_list])
         self.assertNotIn('PRIVATE TEXT', self.out.getvalue())
-        self.cli.side_effect = None
+        self.cli.side_effect = self.idle_cli
         self.cli.return_value = inventory(eligible=0)
         self.assertFalse(runner.analyze(automatic=True))
         self.assertEqual(self.run.call_count, 1)
@@ -265,6 +282,14 @@ class SchedulerTests(unittest.TestCase):
         self.assertEqual(scheduler.tick(), 'analyzed')
         self.assertEqual(scheduler.read_state('last-success.json')['status'], 'analyzed')
         self.assertEqual(scheduler.read_state('last-problem.json')['status'], 'saved-index-needs-retry')
+
+    def test_source_dispatch_status_is_distinct(self):
+        self.enable()
+        self.analyze.return_value = 'source-researched'
+        self.assertEqual(scheduler.tick(), 'source-researched')
+        self.assertEqual(scheduler.read_state('last-tick.json')['status'], 'source-researched')
+        self.assertFalse((self.state / 'last-success.json').exists())
+        self.analyze.assert_called_once_with(automatic=True)
 
     def test_plist_periodic_not_keepalive(self):
         p = scheduler.plist_payload(Path('/usr/bin/python3'), Path('/repo/scheduler.py'))

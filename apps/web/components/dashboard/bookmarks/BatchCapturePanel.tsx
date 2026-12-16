@@ -4,7 +4,8 @@ import { useEffect, useRef, useState } from "react";
 import Image from "next/image";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
-import { FileText, ImagePlus, X } from "lucide-react";
+import { FileText, ImagePlus, X, Type } from "lucide-react";
+import { FONT_ACCEPT, isFontFile } from "@karakeep/shared/swipe/fontTypes";
 import BatchCollectionPicker from "./BatchCollectionPicker";
 import { TagsEditor } from "./TagsEditor";
 
@@ -39,7 +40,7 @@ function FilePreview({ item }: { item: CaptureItem }) {
           onError={() => setFailed(true)}
         />
       ) : (
-        <FileText className="size-7 text-muted-foreground" />
+        isFontFile(item.file) ? <Type className="size-7 text-muted-foreground" /> : <FileText className="size-7 text-muted-foreground" />
       )}
     </div>
   );
@@ -72,7 +73,7 @@ export default function BatchCapturePanel({
       <input
         ref={inputRef}
         type="file"
-        accept="image/*,application/pdf"
+        accept={`image/*,application/pdf,${FONT_ACCEPT}`}
         multiple
         hidden
         disabled={disabled || batch.started}
@@ -96,9 +97,9 @@ export default function BatchCapturePanel({
         >
           <ImagePlus className="size-6" />
           <span className="font-medium text-foreground">
-            Drop images or click to browse
+            Drop files or click to browse
           </span>
-          <span>Up to {MAX_BATCH_FILES} images or PDFs per batch</span>
+          <span>Up to {MAX_BATCH_FILES} images, PDFs or fonts per batch</span>
         </button>
       )}
 
@@ -145,6 +146,9 @@ export default function BatchCapturePanel({
                   {item.file.name}
                 </p>
 
+                {isFontFile(item.file) && (
+                  <input aria-label={`Source URL for ${item.file.name}`} type="url" placeholder="Source URL (optional)" maxLength={2048} value={item.fontSourceUrl ?? ""} disabled={batch.started} onChange={e=>batch.setFontSourceUrl(item.id,e.currentTarget.value)} className="mt-1 w-full min-w-0 rounded border bg-background px-1 py-1 text-xs" />
+                )}
                 {item.status !== "queued" && (
                   <p className="text-xs font-medium">
                     {item.status === "saved" ? "Saved" :

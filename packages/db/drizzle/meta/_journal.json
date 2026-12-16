@@ -722,6 +722,20 @@
       "when": 1797190156446,
       "tag": "0102_swipe_manual_image_request",
       "breakpoints": true
+    },
+    {
+      "idx": 103,
+      "version": "6",
+      "when": 1797336000000,
+      "tag": "0103_swipe_social_archive",
+      "breakpoints": true
+    },
+    {
+      "idx": 104,
+      "version": "6",
+      "when": 1797342000000,
+      "tag": "0104_swipe_source_discovery",
+      "breakpoints": true
     }
   ]
 }

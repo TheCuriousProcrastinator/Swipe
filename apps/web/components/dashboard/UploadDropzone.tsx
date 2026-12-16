@@ -6,6 +6,7 @@ import { BOOKMARK_DRAG_MIME } from "@/lib/bookmark-drag";
 import useUpload from "@/lib/hooks/upload-file";
 import { useTranslation } from "@/lib/i18n/client";
 import { cn } from "@/lib/utils";
+import { captureAssetType } from "@karakeep/shared/swipe/fontTypes";
 import { TRPCClientError } from "@trpc/client";
 import DropZone from "react-dropzone";
 
@@ -35,7 +36,7 @@ export function useUploadAsset() {
   const { mutateAsync: runUploadAsset } = useUpload({
     onSuccess: async (resp) => {
       const assetType =
-        resp.contentType === "application/pdf" ? "pdf" : "image";
+        captureAssetType(resp.contentType);
       await createBookmark({
         ...resp,
         type: BookmarkTypes.ASSET,

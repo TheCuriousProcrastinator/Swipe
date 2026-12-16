@@ -32,6 +32,7 @@ import {
   tagsOnBookmarks,
 } from "@karakeep/db/schema";
 import { Matcher } from "@karakeep/shared/types/search";
+import { BookmarkTypes } from "@karakeep/shared/types/bookmarks";
 import { toAbsoluteDate } from "@karakeep/shared/utils/relativeDateUtils";
 
 import { AuthedContext } from "..";
@@ -242,7 +243,15 @@ export async function getBookmarksConditionFromMatcher(
       const comp = matcher.relativeDate.direction === "newer" ? gte : lt;
       return comp(bookmarks.createdAt, toAbsoluteDate(matcher.relativeDate));
     }
+    case "font": {
+      const comp = matcher.inverse ? notExists : exists;
+      return comp(db.select().from(bookmarkAssets).where(and(eq(bookmarkAssets.id,bookmarks.id),eq(bookmarkAssets.assetType,"font"))));
+    }
     case "type": {
+      if (matcher.typeName === BookmarkTypes.ASSET) {
+        const media = and(eq(bookmarks.type, BookmarkTypes.ASSET),notExists(db.select().from(bookmarkAssets).where(and(eq(bookmarkAssets.id,bookmarks.id),eq(bookmarkAssets.assetType,"font")))))!;
+        return matcher.inverse ? not(media) : media;
+      }
       const comp = matcher.inverse ? ne : eq;
       return comp(bookmarks.type, matcher.typeName);
     }

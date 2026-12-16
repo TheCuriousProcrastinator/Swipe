@@ -61,6 +61,9 @@ interface Props {
   image: (layout: BookmarksLayoutTypes, className: string) => ReactNode;
   // The image is a stand-in with nothing to show, so it can be kept small
   imageIsPlaceholder?: boolean;
+  // Link metadata only: no reserved banner when all real previews are absent.
+  emptyImageIcon?: ReactNode;
+  emptyImageDescription?: string;
   title?: ReactNode;
   content?: ReactNode;
   footer?: ReactNode;
@@ -534,6 +537,7 @@ function CardToolbar({
 function ListView({
   bookmark,
   image,
+  emptyImageIcon,
   title,
   content,
   footer,
@@ -570,6 +574,9 @@ function ListView({
         <div className="flex size-20 shrink-0 items-center justify-center overflow-hidden rounded-md sm:size-24">
           {img}
         </div>
+      )}
+      {!img && emptyImageIcon && (
+        <div className="flex shrink-0 items-start pt-0.5">{emptyImageIcon}</div>
       )}
       <div className="flex min-w-0 flex-1 flex-col justify-between overflow-hidden">
         <div
@@ -624,6 +631,8 @@ function GridView({
   bookmark,
   image,
   imageIsPlaceholder = false,
+  emptyImageIcon,
+  emptyImageDescription,
   title,
   content,
   footer,
@@ -723,6 +732,10 @@ function GridView({
             </div>
           )}
         </div>
+      ) : emptyImageIcon ? (
+        <div className={cn("flex h-10 shrink-0 items-center px-3", CARD_META_CLASS)}>
+          {emptyImageIcon}
+        </div>
       ) : (
         <NoteTypeRow />
       )}
@@ -755,6 +768,9 @@ function GridView({
             >
               {title}
             </div>
+          )}
+          {!img && emptyImageDescription && (
+            <p className="line-clamp-2 break-words text-xs text-muted-foreground">{emptyImageDescription}</p>
           )}
           {content && (
             <div className="flex min-h-0 shrink flex-col overflow-hidden text-sm">
