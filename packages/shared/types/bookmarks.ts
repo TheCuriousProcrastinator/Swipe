@@ -1,6 +1,7 @@
 import { z } from "zod";
 
 import { isAllowedBookmarkUrl } from "../utils/url";
+import { tweetDataSchema } from "../swipe/tweet";
 import { zCursorV2 } from "./pagination";
 import { zAttachedByEnumSchema, zBookmarkTagSchema } from "./tags";
 
@@ -126,6 +127,8 @@ export const zBookmarkedLinkSchema = z.object({
   title: z.string().nullish(),
   description: z.string().nullish(),
   imageUrl: z.string().nullish(),
+  tweetData: tweetDataSchema.nullish(),
+  instagramTitle: z.string().nullish(),
   imageAssetId: z.string().nullish(),
   screenshotAssetId: z.string().nullish(),
   pdfAssetId: z.string().nullish(),
@@ -147,10 +150,15 @@ export const zBookmarkedLinkSchema = z.object({
 });
 export type ZBookmarkedLink = z.infer<typeof zBookmarkedLinkSchema>;
 
+export const zTextKindSchema = z.enum(["note", "quote"]);
+export const zQuoteAuthorSchema = z.string().trim().max(200).nullish();
+
 export const zBookmarkedTextSchema = z.object({
   type: z.literal(BookmarkTypes.TEXT),
   text: z.string(),
   sourceUrl: z.string().nullish(),
+  textKind: zTextKindSchema.nullish(),
+  quoteAuthor: zQuoteAuthorSchema,
 });
 export type ZBookmarkedText = z.infer<typeof zBookmarkedTextSchema>;
 
@@ -270,6 +278,8 @@ export const zNewBookmarkRequestSchema = z.intersection(
       type: z.literal(BookmarkTypes.TEXT),
       text: z.string().max(MAX_BOOKMARK_TEXT_LENGTH),
       sourceUrl: z.string().optional(),
+      textKind: zTextKindSchema.optional(),
+      quoteAuthor: zQuoteAuthorSchema,
     }),
     z.object({
       type: z.literal(BookmarkTypes.ASSET),
@@ -332,6 +342,8 @@ export const zUpdateBookmarksRequestSchema = z.object({
 
   // Text specific fields (optional)
   text: z.string().max(MAX_BOOKMARK_TEXT_LENGTH).nullish(),
+  textKind: zTextKindSchema.optional(),
+  quoteAuthor: zQuoteAuthorSchema,
 
   // Asset specific fields (optional)
   assetContent: z.string().nullish(),
@@ -387,6 +399,8 @@ export const zPublicBookmarkSchema = z.object({
     z.object({
       type: z.literal(BookmarkTypes.TEXT),
       text: z.string(),
+      textKind: zTextKindSchema.nullish(),
+      quoteAuthor: zQuoteAuthorSchema,
     }),
     z.object({
       type: z.literal(BookmarkTypes.ASSET),

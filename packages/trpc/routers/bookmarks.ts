@@ -435,12 +435,17 @@ export const bookmarksAppRouter = router({
               break;
             }
             case BookmarkTypes.TEXT: {
+              if (input.textKind === "quote" && !input.text.trim()) {
+                throw new TRPCError({code:"BAD_REQUEST", message:"Quote text is required"});
+              }
               const text = tx
                 .insert(bookmarkTexts)
                 .values({
                   id: bookmark.id,
                   text: input.text,
                   sourceUrl: input.sourceUrl,
+                  textKind: input.textKind,
+                  quoteAuthor: input.quoteAuthor?.trim() || null,
                 })
                 .returning()
                 .all()[0];
@@ -448,6 +453,7 @@ export const bookmarksAppRouter = router({
                 type: BookmarkTypes.TEXT,
                 text: text.text ?? "",
                 sourceUrl: text.sourceUrl,
+                ...(text.textKind || text.quoteAuthor ? {textKind:text.textKind,quoteAuthor:text.quoteAuthor} : {}),
               };
               break;
             }
@@ -653,24 +659,23 @@ export const bookmarksAppRouter = router({
           somethingChanged = true;
         }
 
-        if (input.text) {
-          const result = tx
-            .update(bookmarkTexts)
-            .set({
-              text: input.text,
-            })
-            .where(eq(bookmarkTexts.id, input.bookmarkId))
-            .returning({ id: bookmarkTexts.id })
-            .all();
-
-          if (result.length === 0) {
-            throw new TRPCError({
-              code: "BAD_REQUEST",
-              message:
-                "Attempting to set link attributes for non-text type bookmark",
-            });
+        if (input.text || input.text === "" || input.textKind !== undefined || input.quoteAuthor !== undefined) {
+          const existing = tx.select({text:bookmarkTexts.text,textKind:bookmarkTexts.textKind}).from(bookmarkTexts).where(eq(bookmarkTexts.id,input.bookmarkId)).get();
+          if (!existing && (input.text || input.textKind !== undefined || input.quoteAuthor !== undefined)) {
+            throw new TRPCError({code:"BAD_REQUEST",message:"Attempting to set text attributes for non-text type bookmark"});
           }
-          somethingChanged = true;
+          if (existing && (input.textKind ?? existing.textKind) === "quote" && !(input.text ?? existing.text)?.trim()) {
+            throw new TRPCError({code:"BAD_REQUEST",message:"Quote text is required"});
+          }
+          const textUpdate = {
+            ...(input.text ? {text:input.text} : {}),
+            ...(input.textKind !== undefined ? {textKind:input.textKind} : {}),
+            ...(input.quoteAuthor !== undefined ? {quoteAuthor:input.quoteAuthor?.trim() || null} : {}),
+          };
+          if (Object.keys(textUpdate).length) {
+            tx.update(bookmarkTexts).set(textUpdate).where(eq(bookmarkTexts.id,input.bookmarkId)).run();
+            somethingChanged = true;
+          }
         }
 
         if (input.assetContent !== undefined) {
@@ -1659,6 +1664,7 @@ export const bookmarksAppRouter = router({
               description: true,
               htmlContent: true,
               contentAssetId: true,
+              tweetData: true,
               publisher: true,
               author: true,
               url: true,

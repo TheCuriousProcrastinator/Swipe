@@ -1,5 +1,27 @@
 # Swipe - Vibe Coding handoff
 
+## Current checkpoint (2026-12-16) - r24quote4fix2
+
+- Repository: TheCuriousProcrastinator/Swipe; default main, active swipe/cosmos. HEAD is the commit containing this checkpoint. Previous committed base: 2a773b644293abdddfcf04300fa4c4b204847e43. Ninja checkout remains authoritative. origin is read-only upstream; swipe is the fork push target. Karakeep 0.36.0 compatibility; no new release or tag.
+- Production: swipe-local:0.36.0-intelligence-r24quote4fix2. Verified working rollback: swipe-local:0.36.0-intelligence-r24quote3. Retention registry reconciled; no images removed.
+- Retained images:
+  - swipe-local:0.36.0-intelligence-r24quote4fix2: sha256:9914975ae133b4b348cc55fe87d84472a4045722f5ff969cd029128cfc55a274
+  - swipe-local:web-r24quote4fix2: sha256:e58b59b65e947aa2971de46d3de2aa1f11503bf4e3f81456513c8982017ad17c
+  - swipe-local:workers-r24quote4fix2: sha256:cbaa768a572ef99994ff20afb1f761ee60fe7303b1732cdac68d51fbfecb1233
+  - swipe-local:0.36.0-intelligence-r24quote3: sha256:2e5a8dd98cc5c9c05dd072b74336b6660f49781b896b3222869ae1be4c2dcfd3
+  - swipe-local:web-r24quote3: sha256:ba670a3450a4806cf01aecd8cf88e5e3adecaf36407951d31293543e4886b9ea
+  - swipe-local:workers-r24quote3: sha256:0ae2b4de46faa7687162cbbc2f582d2fd481502792c6d797b48daa75c2fbfbd5
+- Verified rollback checkpoint: /Volumes/Alex SSD/swipe/.rollback/20261216-102732-r24quote4fix2.
+- Accumulated changes: structured X/Twitter content cards without engagement counters or paid API dependencies; local media capture with fallback; improved social display titles; editorial quote cards, explicit note/quote selection, separate attribution, conservative legacy quotation recognition and display-only punctuation handling.
+- Additive migrations 0106_swipe_tweet_data and 0107_swipe_quote_style. Existing text and stored tweet data preserved.
+- r24quote4fix1 caused a gallery SSR crash because the editor invoked legacyQuotation on non-text bookmarks. Fixed through input validation and a bookmark-type guard. Added parser regression tests.
+- Automated validation on Ninja: 1,337 TypeScript tests, 40 Python tests, seven typechecks, web/worker/ARM64 semantic builds, CSS punctuation verification, semantic and ffprobe smoke tests, native adapter self-test, exact builder-source verification, database integrity and migration idempotence. All passed.
+- Compiled authenticated gallery SSR passed with attributed and anonymous quotes, explicit ordinary-note override, website, X post, video and image fixtures. The initial fixture startup failed because historical migration SQL files have root-only permissions. Rerunning with production privilege handling passed. The standalone validation installer is swipe-r24quote4fix2-validate.py, SHA256 2f53f4a492d1d0e3a939bf9d8bd07335dd2940766c39f589690a1e1645748f41. The full runtime fixture is in that installer, not a repository test command.
+- Production deployment and HTTPS passed. User screenshot confirms working mixed gallery, consistent English/Russian quote styling and separate Seth Godin attribution.
+- Outstanding: broader manual social capture, media playback, quote editing and inherited UI regressions remain deferred. Preserve authenticated gallery SSR as a mandatory future deployment gate. No speculative changes or image cleanup.
+- GitHub Actions remain manual-dispatch only. No workflow dispatch requested.
+
+
 ## Current checkpoint (2026-12-16) - r21quota1
 - Repository TheCuriousProcrastinator/Swipe; active swipe/cosmos, default main. HEAD is the commit containing this checkpoint. Prior base a3c39023c1d1cc50f068ef3fcc2128bd27e6af62 (r20 development-pause documentation). Authoritative checkout on Ninja: $HOME/Documents/Vibe Coding/Swipe. origin is upstream/read-only; swipe is the fork push target. No release/tag; Karakeep 0.36.0 compatibility.
 - Live swipe-local:0.36.0-intelligence-r21quota1 (sha256:8ddff2c3c1a0f49693275fafb2d6a9350f8fd7aa658bdf28e53ce9ce2c9f787e). Rollback swipe-local:0.36.0-intelligence-r20source1 (sha256:e509ddc932245336c6de0c84510b76cbdf3ed2513d96715a95fdfecbe77e9569). Verified retained builder IDs: swipe-local:web-r21quota1 (sha256:ba8d5c80785329ceefc3f64b27344a38ab6e80128b3d20e51220a715511cb2c9); swipe-local:workers-r21quota1 (sha256:cc5fabf4919f8631bfe3dfb8bc2ed304dbd22c766c510a4ba770f5222147e45b); swipe-local:web-r20source1 (sha256:339fbb7e9e58171df64c2b16ccf62e5dcafda7e124f79b8eb7f88f4fb93b2d39); swipe-local:workers-r20source1 (sha256:545212a99abd09887a67ec5e5b3ffcb9422cdd643adb61e7494a8001f0ec911f). Cold rollback checkpoint: /Volumes/Alex SSD/swipe/.rollback/20261215-202137-r21quota1. Public HTTPS, live container health and retention verified before commit.

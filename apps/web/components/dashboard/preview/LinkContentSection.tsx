@@ -224,7 +224,7 @@ export default function LinkContentSection({
     content = (
       <SavedPageOverview
         link={bookmark.content}
-        title={bookmark.title}
+        title={bookmark.content.instagramTitle || bookmark.content.tweetData ? getBookmarkDisplayTitle(bookmark) : bookmark.title}
         onSelectSection={setSection}
       />
     );

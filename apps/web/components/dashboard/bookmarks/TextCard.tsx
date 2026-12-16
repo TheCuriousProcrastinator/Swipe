@@ -17,9 +17,11 @@ import { NotebookPen } from "lucide-react";
 import type { ZBookmarkTypeText } from "@karakeep/shared/types/bookmarks";
 import { getAssetUrl } from "@karakeep/shared/utils/assetUtils";
 import { getSourceUrl } from "@karakeep/shared/utils/bookmarkUtils";
+import { isQuoteBookmark } from "@karakeep/shared/swipe/quote";
 
 import { BookmarkLayoutAdaptingCard } from "./BookmarkLayoutAdaptingCard";
 import FooterLinkURL from "./FooterLinkURL";
+import { QuoteContent, QuoteMark } from "./QuoteContent";
 
 // Without a title of its own a note's first line takes that place: the same size and
 // weight as a link's title, and the rest is body text. Going by the rendered line
@@ -120,12 +122,8 @@ export default function TextCard({
   const layout = useBookmarkLayout();
   const isListRow = layout === "list";
   const isMasonry = layout === "masonry";
-  const isEditorialQuote =
-    isMasonry &&
-    !banner &&
-    bookmark.tags.some((tag) =>
-      ["quote", "quotes"].includes(tag.name.trim().toLowerCase()),
-    );
+  const isEditorialQuote = isQuoteBookmark(bookmark);
+  const quoteGallery = isEditorialQuote && (isMasonry || layout === "grid");
   const hasVisibleTitle = !!bookmark.title && showTitle;
   // Notes have no image to stand in for, so without a banner there's none at all.
   // Apart from in a list, where a tile keeps the titles and the rows lined up.
@@ -150,6 +148,7 @@ export default function TextCard({
   return (
     <>
       <BookmarkLayoutAdaptingCard
+        contentOwnHeader={quoteGallery && !banner}
         title={
           bookmark.title ? (
             <Link href={`/dashboard/preview/${bookmark.id}`}>
@@ -160,28 +159,31 @@ export default function TextCard({
         content={
           <ClampedNote
             bookmarkId={bookmark.id}
-            bodyMaxHeightClass={isMasonry ? "max-h-56" : undefined}
+            bodyMaxHeightClass={isMasonry ? (isEditorialQuote ? "max-h-[32rem]" : "max-h-56") : undefined}
             rowMaxHeightClass={
               isListRow ? (hasVisibleTitle ? "max-h-6" : "max-h-12") : undefined
             }
           >
-            <BookmarkMarkdownComponent
+            {isEditorialQuote ? (
+              <>
+                {quoteGallery && <QuoteMark className="ml-2 block h-8" />}
+                <QuoteContent content={bookmark.content} variant={isListRow ? "list" : "gallery"} />
+              </>
+            ) : <BookmarkMarkdownComponent
               readOnly={true}
               className={cn(
                 "prose-headings:my-1 prose-headings:text-sm prose-headings:font-medium prose-p:my-1 prose-code:before:content-none prose-code:after:content-none prose-pre:whitespace-pre-wrap",
                 isMasonry
                   ? "prose-base leading-relaxed prose-p:leading-relaxed"
                   : "prose-sm",
-                isEditorialQuote &&
-                  "font-serif px-2 py-4 prose-p:text-[1.35rem] prose-p:leading-[1.4] prose-p:font-normal prose-p:text-foreground",
-                !isEditorialQuote && !hasVisibleTitle &&
+                !hasVisibleTitle &&
                   FIRST_LINE_AS_TITLE_CLASS,
                 // Whole lines, starting at the same height as a link's title
                 isListRow && "[&>*]:!my-0",
               )}
             >
               {bookmark}
-            </BookmarkMarkdownComponent>
+            </BookmarkMarkdownComponent>}
           </ClampedNote>
         }
         footer={
@@ -205,7 +207,7 @@ export default function TextCard({
                 aria-hidden
                 className="flex size-full items-center justify-center bg-muted text-muted-foreground"
               >
-                <NotebookPen className="size-4" />
+                {isEditorialQuote ? <QuoteMark className="text-4xl" /> : <NotebookPen className="size-4" />}
               </Link>
             ),
             masonry: thumbnail(className),

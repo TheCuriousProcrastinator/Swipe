@@ -252,7 +252,7 @@ class SchedulerTests(unittest.TestCase):
         self.assertEqual(scheduler.tick(), 'backup-window')
         self.analyze.assert_not_called()
         with patch.object(scheduler, 'backup_window', ORIGINAL_WINDOW):
-            for h, m, expected in [(3, 39, False), (3, 40, True), (6, 59, True), (7, 0, False)]:
+            for h, m, expected in [(0, 0, False), (0, 1, True), (3, 59, True), (4, 0, False), (23, 59, False)]:
                 self.assertEqual(scheduler.backup_window(dt.datetime(2026, 12, 13, h, m)), expected)
 
     def test_quota_cooldown_not_extended(self):

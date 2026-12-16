@@ -340,6 +340,7 @@ export const bookmarkLinks = sqliteTable(
     datePublished: integer("datePublished", { mode: "timestamp" }),
     dateModified: integer("dateModified", { mode: "timestamp" }),
     imageUrl: text("imageUrl"),
+    tweetData: text("tweetData", { mode: "json" }).$type<import("@karakeep/shared/swipe/tweet").TweetData>(),
     favicon: text("favicon"),
     htmlContent: text("htmlContent"),
     contentAssetId: text("contentAssetId"),
@@ -504,6 +505,8 @@ export const bookmarkTexts = sqliteTable("bookmarkTexts", {
     .references(() => bookmarks.id, { onDelete: "cascade" }),
   text: text("text"),
   sourceUrl: text("sourceUrl"),
+  textKind: text("textKind", { enum: ["note", "quote"] }),
+  quoteAuthor: text("quoteAuthor"),
 });
 
 export const bookmarkAssets = sqliteTable("bookmarkAssets", {

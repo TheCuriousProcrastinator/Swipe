@@ -13,6 +13,7 @@ import MultipleChoiceDialog from "@/components/ui/multiple-choice-dialog";
 import { Separator } from "@/components/ui/separator";
 import { toast } from "@/components/ui/sonner";
 import { Textarea } from "@/components/ui/textarea";
+import { Input } from "@/components/ui/input";
 import BookmarkSavedToast from "@/components/utils/BookmarkSavedToast";
 import { useClientConfig } from "@/lib/clientConfig";
 import { useTranslation } from "@/lib/i18n/client";
@@ -51,6 +52,8 @@ export default function EditorCard({
   const { t } = useTranslation();
   const inputRef = useRef<HTMLTextAreaElement>(null);
   const inDialog = dialog !== undefined;
+  const [quoteMode, setQuoteMode] = React.useState(false);
+  const [quoteAuthor, setQuoteAuthor] = React.useState("");
 
   const [multiUrlImportState, setMultiUrlImportState] =
     React.useState<MultiUrlImportState | null>(null);
@@ -90,6 +93,8 @@ export default function EditorCard({
         });
       }
       form.reset();
+      setQuoteMode(false);
+      setQuoteAuthor("");
       dialog?.onOpenChange(false);
       // if the list layout is used, we reset the size of the editor card to the original size after submitting
       if (bookmarkLayout === "list" && inputRef?.current?.style) {
@@ -141,7 +146,11 @@ export default function EditorCard({
 
   const onSubmit: SubmitHandler<z.infer<typeof formSchema>> = (data) => {
     const text = data.text.trim();
-    if (!text.length) return;
+    if (!text.length || demoMode) return;
+    if (quoteMode) {
+      mutate({type:BookmarkTypes.TEXT,text,textKind:"quote",quoteAuthor:quoteAuthor.trim() || null});
+      return;
+    }
     try {
       tryToImportUrls(text);
     } catch {
@@ -226,6 +235,8 @@ export default function EditorCard({
 
       batch.reset();
       setDragging(false);
+      setQuoteMode(false);
+      setQuoteAuthor("");
     }
 
     dialog.onOpenChange(open);
@@ -253,6 +264,15 @@ export default function EditorCard({
             <Separator />
           </>
         )}
+        {inDialog && (
+          <div className="flex flex-col gap-2 pb-2">
+            <label className="flex w-fit cursor-pointer items-center gap-2 text-sm text-muted-foreground">
+              <input type="checkbox" className="size-4 accent-foreground" checked={quoteMode} disabled={isPending || demoMode} onChange={e=>setQuoteMode(e.target.checked)} />
+              Save as quote
+            </label>
+            {quoteMode && <Input aria-label="Quote author (optional)" placeholder="Author (optional)" value={quoteAuthor} maxLength={200} disabled={isPending || demoMode} onChange={e=>setQuoteAuthor(e.target.value)} />}
+          </div>
+        )}
         <FormItem className="flex-1">
           <FormControl>
             <Textarea
@@ -265,7 +285,7 @@ export default function EditorCard({
                 "h-full w-full border-none p-0 text-base font-light shadow-none focus-visible:ring-0 dark:bg-transparent md:text-base",
                 { "resize-none": bookmarkLayout !== "list" },
               )}
-              placeholder={t("editor.placeholder_v2")}
+              placeholder={quoteMode ? "Quote text" : t("editor.placeholder_v2")}
               onKeyDown={(e) => {
                 if (demoMode) {
                   return;
@@ -274,7 +294,7 @@ export default function EditorCard({
                   e.key === "Enter" &&
                   !(e.metaKey || e.ctrlKey || e.shiftKey)
                 ) {
-                  handleNewTodo(e);
+                  if (!quoteMode) handleNewTodo(e);
                 }
                 if (e.key === "Enter" && (e.metaKey || e.ctrlKey)) {
                   form.handleSubmit(onSubmit, onError)();

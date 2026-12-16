@@ -1,5 +1,7 @@
 import { BookmarkTypes, ZBookmark, ZBookmarkedLink } from "../types/bookmarks";
 import { getAssetUrl } from "./assetUtils";
+import { tweetDisplayTitle, tweetForUrl } from "../swipe/tweet";
+import { instagramAutomaticTitle, instagramDisplayTitle } from "../swipe/instagramTitle";
 
 export function getBookmarkLinkAssetIdOrUrl(bookmark: ZBookmarkedLink) {
   if (bookmark.imageAssetId) {
@@ -166,6 +168,12 @@ export function getTextDisplayTitle(
  * for anything that's saved or edited.
  */
 export function getBookmarkDisplayTitle(bookmark: ZBookmark) {
+  if (bookmark.content.type === BookmarkTypes.LINK) {
+    const tweet = tweetForUrl(bookmark.content.url, bookmark.content.tweetData);
+    if (tweet) return tweetDisplayTitle(tweet, bookmark.title, bookmark.content.title);
+    const automatic = instagramAutomaticTitle(bookmark.content);
+    if (automatic) return instagramDisplayTitle(bookmark.content.instagramTitle ?? automatic, bookmark.title, bookmark.content.title);
+  }
   // A blank title counts as none, so the link title, URL or file name is used.
   const title = getBookmarkTitle({
     ...bookmark,

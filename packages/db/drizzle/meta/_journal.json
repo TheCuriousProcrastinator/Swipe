@@ -743,6 +743,20 @@
       "when": 1797350000000,
       "tag": "0105_swipe_ai_allowance",
       "breakpoints": true
+    },
+    {
+      "idx": 106,
+      "version": "6",
+      "when": 1797400000000,
+      "tag": "0106_swipe_tweet_data",
+      "breakpoints": true
+    },
+    {
+      "idx": 107,
+      "version": "6",
+      "when": 1797400000001,
+      "tag": "0107_swipe_quote_style",
+      "breakpoints": true
     }
   ]
 }

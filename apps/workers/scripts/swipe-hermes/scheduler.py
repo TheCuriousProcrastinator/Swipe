@@ -66,8 +66,8 @@ def record(status, cooldown=0, problem=False):
 
 
 def backup_window(now):
-    # Leave headroom before the 04:00 daily/archive jobs; backups also retry at 05:00 and 06:00.
-    return 3 * 60 + 40 <= now.hour * 60 + now.minute < 7 * 60
+    # Backup/archive at 01:00, retries at 02:00 and 03:00.
+    return 1 <= now.hour * 60 + now.minute < 4 * 60
 
 
 def dispatch():

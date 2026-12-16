@@ -1,5 +1,7 @@
 import Image from "next/image";
 import { BookmarkMarkdownComponent } from "@/components/dashboard/bookmarks/BookmarkMarkdownComponent";
+import { QuoteContent } from "@/components/dashboard/bookmarks/QuoteContent";
+import { isQuoteBookmark } from "@karakeep/shared/swipe/quote";
 import { Button } from "@/components/ui/button";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { useTranslation } from "@/lib/i18n/client";
@@ -23,9 +25,7 @@ export function TextContentSection({
   if (bookmark.content.type != BookmarkTypes.TEXT) {
     throw new Error("Invalid content type");
   }
-  const isQuote = bookmark.tags.some((tag) =>
-    ["quote", "quotes"].includes(tag.name.trim().toLowerCase()),
-  );
+  const isQuote = isQuoteBookmark(bookmark);
 
   const banner = bookmark.assets.find(
     (asset) => asset.assetType == "bannerImage",
@@ -62,15 +62,13 @@ export function TextContentSection({
             {t("preview.edit_note")}
           </Button>
         )}
-        <BookmarkMarkdownComponent
-          className={
-            isQuote
-              ? "prose-lg max-w-none font-serif leading-relaxed prose-p:text-[1.5rem] prose-p:leading-relaxed"
-              : "prose-base max-w-none leading-relaxed"
-          }
-        >
-          {bookmark as ZBookmarkTypeText}
-        </BookmarkMarkdownComponent>
+        {isQuote ? (
+          <QuoteContent content={bookmark.content} variant="detail" />
+        ) : (
+          <BookmarkMarkdownComponent className="prose-base max-w-none leading-relaxed">
+            {bookmark as ZBookmarkTypeText}
+          </BookmarkMarkdownComponent>
+        )}
       </div>
     </ScrollArea>
   );

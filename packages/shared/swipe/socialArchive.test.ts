@@ -16,10 +16,16 @@ describe("Instagram archive selection",()=>{
     expect(instagramPostUrl("https://instagram.com/reels/Ab_c%2F123/")).toBeNull();
   });
   it("respects the Ninja backup window in both EST and EDT",()=>{
-    expect(socialBackupWindow(new Date("2026-12-15T08:10:00Z"))).toBe(true);
-    expect(socialBackupWindow(new Date("2026-12-15T12:00:00Z"))).toBe(false);
-    expect(socialBackupWindow(new Date("2026-07-01T07:10:00Z"))).toBe(true);
-    expect(socialBackupWindow(new Date("2026-07-01T11:00:00Z"))).toBe(false);
+    expect(socialBackupWindow(new Date("2026-12-15T04:30:00Z"))).toBe(false);
+    expect(socialBackupWindow(new Date("2026-12-15T04:31:00Z"))).toBe(true);
+    expect(socialBackupWindow(new Date("2026-12-15T05:00:00Z"))).toBe(true);
+    expect(socialBackupWindow(new Date("2026-12-15T08:59:00Z"))).toBe(true);
+    expect(socialBackupWindow(new Date("2026-12-15T09:00:00Z"))).toBe(false);
+    expect(socialBackupWindow(new Date("2026-07-01T03:30:00Z"))).toBe(false);
+    expect(socialBackupWindow(new Date("2026-07-01T03:31:00Z"))).toBe(true);
+    expect(socialBackupWindow(new Date("2026-07-01T04:00:00Z"))).toBe(true);
+    expect(socialBackupWindow(new Date("2026-07-01T07:59:00Z"))).toBe(true);
+    expect(socialBackupWindow(new Date("2026-07-01T08:00:00Z"))).toBe(false);
   });
   it("reserves the full per-job cap and uses UTC months",()=>{
     expect(canReserveSocial(SOCIAL_MONTH_CAP_MICROS-SOCIAL_JOB_CAP_MICROS)).toBe(true);

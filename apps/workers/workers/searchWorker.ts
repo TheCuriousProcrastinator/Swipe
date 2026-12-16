@@ -2,8 +2,11 @@ import { and, eq } from "drizzle-orm";
 
 import type { ZSearchIndexingRequest } from "@karakeep/shared-server";
 import { db } from "@karakeep/db";
-import { bookmarks, swipeImageIntelligence } from "@karakeep/db/schema";
+import { bookmarks, swipeImageIntelligence, swipeSocialArchives } from "@karakeep/db/schema";
 import { imageSearchContent } from "@karakeep/shared/swipe/searchContent";
+import { tweetForUrl, tweetSearchContent, tweetDisplayTitle } from "@karakeep/shared/swipe/tweet";
+import { instagramAutomaticTitle, instagramDisplayTitle } from "@karakeep/shared/swipe/instagramTitle";
+import { instagramPostUrl } from "@karakeep/shared/swipe/socialArchive";
 import {
   addLogFields,
   SearchIndexingQueue,
@@ -95,21 +98,26 @@ export async function runIndex(
         eq(swipeImageIntelligence.status, "success"),
       )).get()
     : undefined;
+  const tweet = bookmark.link ? tweetForUrl(bookmark.link.url, bookmark.link.tweetData) : null;
+  const igUrl = bookmark.link ? instagramPostUrl(bookmark.link.url) : null;
+  const igArchive = igUrl ? db.select({url:swipeSocialArchives.url,status:swipeSocialArchives.status,creator:swipeSocialArchives.creator,caption:swipeSocialArchives.caption}).from(swipeSocialArchives).where(eq(swipeSocialArchives.bookmarkId,bookmarkId)).get() : null;
+  const instagramTitle = bookmark.link ? instagramAutomaticTitle(bookmark.link,igArchive) : null;
+  const instagramCaption = igArchive && instagramPostUrl(igArchive.url) === igUrl && ["archived","partial"].includes(igArchive.status) ? igArchive.caption : null;
   const document: BookmarkSearchDocument = {
     id: bookmark.id,
     userId: bookmark.userId,
     ...(bookmark.link
       ? {
           url: bookmark.link.url,
-          linkTitle: bookmark.link.title,
-          description: bookmark.link.description,
-          content: await Bookmark.getBookmarkPlainTextContent(
+          linkTitle: tweet ? tweetDisplayTitle(tweet) : instagramTitle ?? bookmark.link.title,
+          description: tweet?.text ?? instagramCaption ?? bookmark.link.description,
+          content: tweet ? tweetSearchContent(tweet) : await Bookmark.getBookmarkPlainTextContent(
             bookmark.link,
             bookmark.userId,
           ),
-          publisher: bookmark.link.publisher,
-          author: bookmark.link.author,
-          datePublished: bookmark.link.datePublished,
+          publisher: tweet ? "X" : bookmark.link.publisher,
+          author: tweet ? `${tweet.name} (@${tweet.username})` : bookmark.link.author,
+          datePublished: tweet?.date && Number.isFinite(Date.parse(tweet.date)) ? new Date(tweet.date) : bookmark.link.datePublished,
           dateModified: bookmark.link.dateModified,
         }
       : {}),
@@ -119,10 +127,10 @@ export async function runIndex(
           metadata: bookmark.asset.metadata,
         }
       : {}),
-    ...(bookmark.text ? { content: bookmark.text.text } : {}),
+    ...(bookmark.text ? { content: bookmark.text.textKind === "quote" && bookmark.text.quoteAuthor ? [bookmark.text.text, bookmark.text.quoteAuthor].filter(Boolean).join("\n") : bookmark.text.text } : {}),
     note: bookmark.note,
     summary: bookmark.summary,
-    title: bookmark.title,
+    title: tweet ? tweetDisplayTitle(tweet,bookmark.title,bookmark.link?.title) : instagramTitle ? instagramDisplayTitle(instagramTitle,bookmark.title,bookmark.link?.title) : bookmark.title,
     createdAt: bookmark.createdAt.toISOString(),
     tags: bookmark.tagsOnBookmarks.map((t) => t.tag.name),
   };

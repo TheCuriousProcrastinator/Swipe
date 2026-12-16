@@ -64,6 +64,8 @@ interface Props {
   // Link metadata only: no reserved banner when all real previews are absent.
   emptyImageIcon?: ReactNode;
   emptyImageDescription?: string;
+  // Structured content supplies its own heading; do not add a generic note row.
+  contentOwnHeader?: boolean;
   title?: ReactNode;
   content?: ReactNode;
   footer?: ReactNode;
@@ -538,6 +540,7 @@ function ListView({
   bookmark,
   image,
   emptyImageIcon,
+  contentOwnHeader,
   title,
   content,
   footer,
@@ -553,7 +556,7 @@ function ListView({
   const note = showNotes ? bookmark.note?.trim() : undefined;
   const hasTitleLink = showTitle && !!title;
   const excerpt =
-    bookmark.content.type === BookmarkTypes.LINK
+    !contentOwnHeader && bookmark.content.type === BookmarkTypes.LINK
       ? bookmark.content.description?.trim()
       : undefined;
   const isTagging = isBookmarkStillTagging(bookmark);
@@ -633,6 +636,7 @@ function GridView({
   imageIsPlaceholder = false,
   emptyImageIcon,
   emptyImageDescription,
+  contentOwnHeader,
   title,
   content,
   footer,
@@ -736,7 +740,7 @@ function GridView({
         <div className={cn("flex h-10 shrink-0 items-center px-3", CARD_META_CLASS)}>
           {emptyImageIcon}
         </div>
-      ) : (
+      ) : contentOwnHeader ? null : (
         <NoteTypeRow />
       )}
       <div
@@ -744,7 +748,7 @@ function GridView({
           "flex min-h-0 flex-col gap-1 p-3 pb-1.5",
           isMasonryLink && "gap-0.5 px-2.5 pt-2",
           !hasGalleryMetadata && "hidden",
-          !img && "pt-0",
+          !img && !contentOwnHeader && "pt-0",
           imageFillsCard ? "flex-initial" : "flex-1",
         )}
       >

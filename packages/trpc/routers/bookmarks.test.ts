@@ -14,6 +14,7 @@ import {
   bookmarkLinks,
   bookmarks,
   rssFeedImportsTable,
+  swipeSocialArchives,
   tagsOnBookmarks,
   users,
 } from "@karakeep/db/schema";
@@ -22,6 +23,7 @@ import serverConfig from "@karakeep/shared/config";
 import type { InferenceClient } from "@karakeep/shared/inference";
 import { InferenceClientFactory } from "@karakeep/shared/inference";
 import { BookmarkTypes } from "@karakeep/shared/types/bookmarks";
+import { getBookmarkDisplayTitle } from "@karakeep/shared/utils/bookmarkUtils";
 
 import { WebhooksService } from "../models/webhooks.service";
 import type { APICallerType, CustomTestContext } from "../testUtils";
@@ -92,6 +94,51 @@ describe("Bookmark Routes", () => {
     expect(res.favourited).toEqual(false);
     expect(res.archived).toEqual(false);
     expect(res.content.type).toEqual(BookmarkTypes.LINK);
+  });
+
+  test<CustomTestContext>("projects archived Instagram titles consistently without changing stored titles", async ({apiCallers,db}) => {
+    const api=apiCallers[0].bookmarks;
+    const url="https://www.instagram.com/reels/Ab_c-123/?igsh=test";
+    const pageTitle='Jane on Instagram: "Generic page caption"';
+    const bookmark=await api.createBookmark({type:BookmarkTypes.LINK,url,title:pageTitle});
+    await db.update(bookmarkLinks).set({title:pageTitle}).where(eq(bookmarkLinks.id,bookmark.id));
+    await db.insert(swipeSocialArchives).values({bookmarkId:bookmark.id,url:"https://www.instagram.com/reel/Ab_c-123/",status:"archived",creator:"jane",caption:"Real\n\ncaption",updatedAt:new Date()});
+    let detail=await api.getBookmark({bookmarkId:bookmark.id});
+    expect(detail.title).toBe(pageTitle);
+    expect(getBookmarkDisplayTitle(detail)).toBe("Real caption");
+    const list=await api.getBookmarks({});
+    expect(getBookmarkDisplayTitle(list.bookmarks.find(b=>b.id===bookmark.id)!)).toBe("Real caption");
+    await api.updateBookmark({bookmarkId:bookmark.id,title:"My custom title"});
+    detail=await api.getBookmark({bookmarkId:bookmark.id});
+    expect(getBookmarkDisplayTitle(detail)).toBe("My custom title");
+    await db.update(bookmarkLinks).set({url:"https://www.instagram.com/p/another123/",title:"Instagram"}).where(eq(bookmarkLinks.id,bookmark.id));
+    await api.updateBookmark({bookmarkId:bookmark.id,title:null});
+    detail=await api.getBookmark({bookmarkId:bookmark.id});
+    expect(getBookmarkDisplayTitle(detail)).toBe("Instagram post");
+  });
+
+  test<CustomTestContext>("creates and converts quotes without replacing notes or metadata", async ({ apiCallers, db }) => {
+    const api = apiCallers[0].bookmarks;
+    const original = await api.createBookmark({ type: BookmarkTypes.TEXT, text: "First line\n\nSecond line", title: "Personal title", note: "Keep my note", favourited: true });
+    const quoted = await api.updateBookmark({bookmarkId:original.id,textKind:"quote",quoteAuthor:"  An author  "});
+    expect(quoted.id).toBe(original.id);
+    expect(quoted.title).toBe("Personal title");
+    expect(quoted.note).toBe("Keep my note");
+    expect(quoted.favourited).toBe(true);
+    expect(quoted.content).toMatchObject({type:BookmarkTypes.TEXT,text:"First line\n\nSecond line",textKind:"quote",quoteAuthor:"An author"});
+    const listed = (await api.getBookmarks({})).bookmarks.find(b=>b.id===original.id);
+    expect(listed?.content).toMatchObject({textKind:"quote",quoteAuthor:"An author"});
+    await api.updateBookmark({bookmarkId:original.id,textKind:"note"});
+    expect((await api.getBookmark({bookmarkId:original.id})).content).toMatchObject({textKind:"note",quoteAuthor:"An author"});
+    const anonymous = await api.createBookmark({type:BookmarkTypes.TEXT,text:"Anonymous quote",textKind:"quote"});
+    expect(anonymous.content).toMatchObject({textKind:"quote",quoteAuthor:null});
+    await expect(api.createBookmark({type:BookmarkTypes.TEXT,text:" ",textKind:"quote"})).rejects.toThrow(/quote text/i);
+    await expect(api.updateBookmark({bookmarkId:anonymous.id,text:" "})).rejects.toThrow(/quote text/i);
+    await api.updateBookmark({bookmarkId:original.id,textKind:"quote",quoteAuthor:""});
+    expect((await api.getBookmark({bookmarkId:original.id})).content).toMatchObject({textKind:"quote",quoteAuthor:null});
+    const link=await api.createBookmark({type:BookmarkTypes.LINK,url:"https://example.com"});
+    await expect(api.updateBookmark({bookmarkId:link.id,textKind:"quote"})).rejects.toThrow(/non-text/i);
+    expect((await db.select().from(bookmarkLinks).where(eq(bookmarkLinks.id,link.id))).length).toBe(1);
   });
 
   test<CustomTestContext>("get readable bookmark content as markdown or text", async ({

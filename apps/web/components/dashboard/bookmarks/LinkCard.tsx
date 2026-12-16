@@ -10,7 +10,7 @@ import {
   TooltipTrigger,
 } from "@/components/ui/tooltip";
 import { useTranslation } from "@/lib/i18n/client";
-import { useBookmarkDisplaySettings } from "@/lib/userLocalSettings/bookmarksLayout";
+import { useBookmarkDisplaySettings, useBookmarkLayout } from "@/lib/userLocalSettings/bookmarksLayout";
 import { useUserSettings } from "@/lib/userSettings";
 import { cn } from "@/lib/utils";
 import { getWebsiteCover } from "@karakeep/shared/swipe/websiteCover";
@@ -30,6 +30,8 @@ import CardImage from "./CardImage";
 import FooterLinkURL from "./FooterLinkURL";
 import SocialArchiveIndicator from "./SocialArchiveIndicator";
 import { instagramPostUrl } from "@karakeep/shared/swipe/socialArchive";
+import { tweetForUrl, tweetId, type TweetData } from "@karakeep/shared/swipe/tweet";
+import { SwipeTweetContent } from "./SwipeTweetContent";
 import {
   getWebsiteCardPreviews,
   getWebsiteCardTitle,
@@ -129,10 +131,27 @@ type LinkCardProps = {
   bookmarkIndex?: number;
 };
 
+function TweetLinkCard({ bookmark, className, bookmarkIndex, tweet }: LinkCardProps & { tweet: TweetData }) {
+  const { onClickUrl, urlTarget } = useOnClickUrl(bookmark);
+  const layout = useBookmarkLayout();
+  const gallery = layout === "masonry" || layout === "grid";
+  const customTitle = bookmark.title?.trim() && bookmark.title.trim() !== bookmark.content.title?.trim() ? bookmark.title : undefined;
+  return <BookmarkLayoutAdaptingCard
+    bookmark={bookmark} className={className} bookmarkIndex={bookmarkIndex}
+    contentOwnHeader wrapTags={false} image={() => null}
+    title={gallery ? undefined : <Link href={onClickUrl} target={urlTarget} rel="noreferrer">{customTitle ?? `${tweet.name} (@${tweet.username})${layout === "compact" && tweet.text ? `: ${tweet.text}` : ""}`}</Link>}
+    content={gallery ? <Link href={onClickUrl} target={urlTarget} rel="noreferrer" tabIndex={-1} className="block min-w-0"><SwipeTweetContent tweet={tweet} mode={layout === "masonry" ? "masonry" : "grid"} /></Link> : <Link href={onClickUrl} target={urlTarget} rel="noreferrer" tabIndex={-1} className="line-clamp-3 whitespace-pre-wrap break-words text-sm">{tweet.text}</Link>}
+    footer={<a href={`https://x.com/i/status/${tweet.id}`} target="_blank" rel="noreferrer" className="truncate hover:underline">View on X</a>}
+  />;
+}
+
 export default function LinkCard(props: LinkCardProps) {
   const { bookmark } = props;
+  const tweet = tweetForUrl(bookmark.content.url, bookmark.content.tweetData);
+  if (tweet) return <TweetLinkCard {...props} tweet={tweet} />;
   const cover = getWebsiteCover(bookmark.assets);
-  const automatic = getWebsiteCardPreviews(bookmark.content);
+  // A generic X OG image is commonly the author's avatar, not the post.
+  const automatic = tweetId(bookmark.content.url) ? [] : getWebsiteCardPreviews(bookmark.content);
   const previews = cover
     ? [{ url: getAssetUrl(cover.id), isScreenshot: true }, ...automatic]
     : automatic;

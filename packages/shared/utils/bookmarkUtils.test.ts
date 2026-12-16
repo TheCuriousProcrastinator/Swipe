@@ -121,6 +121,30 @@ describe("getBookmarkDisplayTitle", () => {
     ).toBe("https://example.com");
   });
 
+
+
+  it("uses structured X text rather than copied browser metadata", () => {
+    const url = "https://x.com/Chandan_blaster/status/2132258767282610265?utm_source=newsletter";
+    const tweetData = {
+      id: "2132258767282610265", name: "Chandan", username: "Chandan_blaster",
+      avatar: null, text: "Hot take :\n\nTo keep up with AI, you need to be unemployed",
+      date: "2026-12-13T23:38:00.000Z", media: [], quote: null,
+    };
+    const expected = "Hot take : To keep up with AI, you need to be unemployed";
+    const pageTitle = `(5) Chandan on X: "${expected}" / X`;
+    const link = { type: BookmarkTypes.LINK, url, title: pageTitle, tweetData };
+    expect(getBookmarkDisplayTitle(withContent(link))).toBe(expected);
+    expect(getBookmarkDisplayTitle(withContent(link, pageTitle))).toBe(expected);
+    expect(getBookmarkDisplayTitle(withContent(link, pageTitle.replace("(5)", "(9)")))).toBe(expected);
+    expect(getBookmarkDisplayTitle(withContent({...link, title: null}, pageTitle))).toBe(expected);
+    expect(getBookmarkDisplayTitle(withContent(link, "My inspiration"))).toBe("My inspiration");
+    expect(getBookmarkDisplayTitle(withContent({...link, tweetData: {...tweetData, text: "", media: [{kind:"photo", image:null, video:null, alt:""}]}}))).toBe("Post by Chandan (@Chandan_blaster)");
+    expect(getBookmarkDisplayTitle(withContent({...link, tweetData: {...tweetData, text: "🙂".repeat(121)}}))).toBe("🙂".repeat(120) + "…");
+    expect(getBookmarkDisplayTitle(withContent({...link, url: "https://example.com"}))).toBe(pageTitle);
+    expect(getBookmarkDisplayTitle(withContent({...link, tweetData: null}))).toBe(pageTitle);
+    expect(getBookmarkDisplayTitle(withContent({...link, url: "https://x.com/i/status/123"}))).toBe(pageTitle);
+  });
+
   it("falls back on an asset's file name", () => {
     expect(
       getBookmarkDisplayTitle(

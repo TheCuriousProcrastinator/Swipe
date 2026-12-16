@@ -32,6 +32,7 @@ import {
   bookmarkTags,
   bookmarkTexts,
   rssFeedImportsTable,
+  swipeSocialArchives,
   tagsOnBookmarks,
 } from "@karakeep/db/schema";
 import {
@@ -62,6 +63,9 @@ import {
   getBookmarkTitle,
 } from "@karakeep/shared/utils/bookmarkUtils";
 import { htmlToPlainText } from "@karakeep/shared/utils/htmlUtils";
+import { instagramAutomaticTitle } from "@karakeep/shared/swipe/instagramTitle";
+import { instagramPostUrl } from "@karakeep/shared/swipe/socialArchive";
+import { tweetForUrl, tweetSearchContent, type TweetData } from "@karakeep/shared/swipe/tweet";
 
 import { AuthedContext } from "..";
 import { mapDBAssetTypeToUserType } from "../lib/attachments";
@@ -170,6 +174,7 @@ export class Bookmark extends BareBookmark {
   private static async toZodSchema(
     bookmark: BookmarkQueryReturnType,
     includeContent: boolean,
+    ctx: AuthedContext,
   ): Promise<ZBookmark> {
     const { tagsOnBookmarks, link, text, asset, assets, ...rest } = bookmark;
 
@@ -177,6 +182,8 @@ export class Bookmark extends BareBookmark {
       type: BookmarkTypes.UNKNOWN,
     };
     if (bookmark.link) {
+      const archive = instagramPostUrl(link.url) ? ctx.db.select({url:swipeSocialArchives.url,status:swipeSocialArchives.status,creator:swipeSocialArchives.creator,caption:swipeSocialArchives.caption}).from(swipeSocialArchives).where(eq(swipeSocialArchives.bookmarkId,bookmark.id)).get() : null;
+      const instagramTitle = instagramAutomaticTitle(link,archive);
       content = {
         type: BookmarkTypes.LINK,
         screenshotAssetId: assets.find(
@@ -197,6 +204,8 @@ export class Bookmark extends BareBookmark {
         url: link.url,
         title: link.title,
         description: link.description,
+        ...(link.tweetData ? { tweetData: link.tweetData } : {}),
+        ...(instagramTitle ? { instagramTitle } : {}),
         imageUrl: link.imageUrl,
         favicon: link.favicon,
         htmlContent: includeContent
@@ -226,6 +235,7 @@ export class Bookmark extends BareBookmark {
         // It's ok to include the text content as it's usually not big and is used to render the text bookmark card.
         text: text.text ?? "",
         sourceUrl: text.sourceUrl,
+        ...(text.textKind || text.quoteAuthor ? {textKind:text.textKind,quoteAuthor:text.quoteAuthor} : {}),
       };
     }
     if (bookmark.asset) {
@@ -296,7 +306,7 @@ export class Bookmark extends BareBookmark {
     }
     return Bookmark.fromData(
       ctx,
-      await Bookmark.toZodSchema(bookmark, includeContent),
+      await Bookmark.toZodSchema(bookmark, includeContent, ctx),
     );
   }
 
@@ -641,6 +651,7 @@ export class Bookmark extends BareBookmark {
           ...getTableColumns(bookmarkLinks),
           htmlContent: contentColumn(bookmarkLinks.htmlContent),
         },
+        instagramArchive: { url:swipeSocialArchives.url, status:swipeSocialArchives.status, creator:swipeSocialArchives.creator, caption:swipeSocialArchives.caption },
         bookmarkTexts: getTableColumns(bookmarkTexts),
         bookmarkAssets: {
           ...getTableColumns(bookmarkAssets),
@@ -649,6 +660,7 @@ export class Bookmark extends BareBookmark {
       })
       .from(sq)
       .leftJoin(bookmarkLinks, eq(bookmarkLinks.id, sq.id))
+      .leftJoin(swipeSocialArchives, eq(swipeSocialArchives.bookmarkId, sq.id))
       .leftJoin(bookmarkTexts, eq(bookmarkTexts.id, sq.id))
       .leftJoin(bookmarkAssets, eq(bookmarkAssets.id, sq.id));
 
@@ -687,11 +699,14 @@ export class Bookmark extends BareBookmark {
         if (!acc[bookmarkId]) {
           let content: ZBookmarkContent;
           if (row.bookmarkLinks) {
+            const instagramTitle = instagramAutomaticTitle(row.bookmarkLinks,row.instagramArchive);
             content = {
               type: BookmarkTypes.LINK,
               url: row.bookmarkLinks.url,
               title: row.bookmarkLinks.title,
               description: row.bookmarkLinks.description,
+              ...(row.bookmarkLinks.tweetData ? { tweetData: row.bookmarkLinks.tweetData } : {}),
+              ...(instagramTitle ? { instagramTitle } : {}),
               imageUrl: row.bookmarkLinks.imageUrl,
               favicon: row.bookmarkLinks.favicon,
               htmlContent: row.bookmarkLinks.contentAssetId
@@ -718,6 +733,7 @@ export class Bookmark extends BareBookmark {
               type: BookmarkTypes.TEXT,
               text: row.bookmarkTexts.text ?? "",
               sourceUrl: row.bookmarkTexts.sourceUrl ?? null,
+              ...(row.bookmarkTexts.textKind || row.bookmarkTexts.quoteAuthor ? {textKind:row.bookmarkTexts.textKind,quoteAuthor:row.bookmarkTexts.quoteAuthor} : {}),
             };
           } else if (row.bookmarkAssets) {
             content = {
@@ -887,6 +903,11 @@ export class Bookmark extends BareBookmark {
     let content: string;
     switch (this.bookmark.content.type) {
       case BookmarkTypes.LINK: {
+        const tweet = tweetForUrl(this.bookmark.content.url,this.bookmark.content.tweetData);
+        if (tweet) {
+          content = [tweet.text, tweet.quote?.text].filter(Boolean).join("\n\n");
+          break;
+        }
         const htmlContent = this.bookmark.content.htmlContent ?? "";
         content =
           format === "markdown"
@@ -946,6 +967,7 @@ export class Bookmark extends BareBookmark {
           return {
             type: BookmarkTypes.TEXT,
             text: content.text,
+            ...(content.textKind || content.quoteAuthor ? {textKind:content.textKind,quoteAuthor:content.quoteAuthor} : {}),
           };
         }
         case BookmarkTypes.ASSET: {
@@ -1046,12 +1068,18 @@ export class Bookmark extends BareBookmark {
     {
       contentAssetId,
       htmlContent,
+      url,
+      tweetData,
     }: {
       contentAssetId: string | null;
       htmlContent: string | null;
+      url?: string;
+      tweetData?: TweetData | null;
     },
     userId: string,
   ): Promise<string | null> {
+    const tweet = url ? tweetForUrl(url,tweetData) : null;
+    if (tweet) return tweetSearchContent(tweet);
     const content = await this.getBookmarkHtmlContent(
       {
         contentAssetId,

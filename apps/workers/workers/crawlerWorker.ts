@@ -76,6 +76,9 @@ import type { ParseSubprocessOutput } from "./utils/html/parseHtmlSubprocessIpc"
 import { CAPTURED_ASSETS, crawlLogger, span, traced } from "./crawler/common";
 import { localCrawler } from "./crawler/localCrawler";
 import { remoteCrawler } from "./crawler/remoteCrawler";
+import { fetchSwipeTweet } from "./crawler/swipeTweet";
+import { persistSwipeTweet } from "./crawler/swipeTweetCapture";
+import { tweetForUrl, tweetId } from "@karakeep/shared/swipe/tweet";
 import {
   bookmarkCrawlLatencyHistogram,
   crawlerStatusCodeCounter,
@@ -344,6 +347,28 @@ async function runCrawler(
     return { status: "completed" };
   }
 
+  // Structured posts need no generic page screenshot, banner or archive.
+  // Explicit offline-copy jobs above keep their existing behavior.
+  const tweet = await fetchSwipeTweet(ctx, crawler);
+  if (tweet && !archiveFullPage && !storePdf) {
+    await persistSwipeTweet(ctx, crawler, tweet);
+    await enqueuePostCrawlJobs(ctx, job, true);
+    if (crawledAt === null && job.priority === 0) {
+      bookmarkCrawlLatencyHistogram.observe((Date.now() - createdAt.getTime()) / 1000);
+    }
+    return { status: "completed" };
+  }
+  if (!tweet && tweetId(url) && !archiveFullPage && !storePdf) {
+    const old = await db.query.bookmarkLinks.findFirst({ where: eq(bookmarkLinks.id, bookmarkId), columns: { tweetData: true, url: true } });
+    if (old && old.url === url && tweetForUrl(url, old.tweetData)) {
+      log.info("Structured X refresh unavailable; retaining saved post and media");
+      return { status: "completed" };
+    }
+  }
+  // Explicit archive/PDF requests still use the normal pipeline. Save the
+  // structured content and its media without deleting the explicit copies.
+  if (tweet) await persistSwipeTweet(ctx, crawler, tweet);
+
   if (precrawledArchiveAssetId) {
     log.info(
       `Skipped fetching content-type for the url ${url} as precrawledArchiveAssetId exists`,
@@ -409,7 +434,7 @@ async function runCrawler(
       probeMetadataPromise,
     });
 
-    await enqueuePostCrawlJobs(ctx, job);
+    await enqueuePostCrawlJobs(ctx, job, !!tweet);
 
     // Do the archival as a separate last step as it has the potential for failure.
     // Skip archiving blocked/challenge pages so we don't store a bot wall (or
@@ -1237,6 +1262,7 @@ const storeOfflineCopies = traced(
 async function enqueuePostCrawlJobs(
   ctx: CrawlContext,
   job: DequeuedJob<ZCrawlLinkRequest>,
+  structuredTweet = false,
 ): Promise<void> {
   const { bookmarkId, userId, url } = ctx;
   // Propagate priority to child jobs
@@ -1277,7 +1303,7 @@ async function enqueuePostCrawlJobs(
   // Update the search index
   await triggerSearchReindex(bookmarkId, enqueueOpts);
 
-  if (serverConfig.crawler.downloadVideo) {
+  if (!structuredTweet && serverConfig.crawler.downloadVideo) {
     // Trigger a potential download of a video from the URL
     await VideoWorkerQueue.enqueue(
       {

@@ -72,6 +72,7 @@ import { hostname } from "./SavedPageOverview";
 import { TextContentSection } from "./TextContentSection";
 import SocialArchiveContent from "./SocialArchiveContent";
 import { instagramPostUrl } from "@karakeep/shared/swipe/socialArchive";
+import { tweetForUrl } from "@karakeep/shared/swipe/tweet";
 
 const NARROW_TAB_CLASS =
   "h-9 px-2 hover:text-foreground data-[state=active]:bg-muted data-[state=active]:shadow-sm data-[state=active]:ring-1 data-[state=active]:ring-border max-sm:h-11 [@media(pointer:coarse)]:h-11";
@@ -192,7 +193,11 @@ function LinkMetadata({
   if (bookmark.content.type !== BookmarkTypes.LINK) {
     return null;
   }
-  const { author, publisher, datePublished } = bookmark.content;
+  const tweet = section === "x" ? tweetForUrl(bookmark.content.url, bookmark.content.tweetData) : null;
+  const author = tweet ? `${tweet.name} (@${tweet.username})` : bookmark.content.author;
+  const publisher = tweet ? "X" : bookmark.content.publisher;
+  const datePublished = tweet?.date && Number.isFinite(Date.parse(tweet.date))
+    ? new Date(tweet.date) : bookmark.content.datePublished;
   const sourceUrl = getSourceUrl(bookmark);
   const hasTitleBlock =
     section === "cached" && !isBookmarkStillCrawling(bookmark);

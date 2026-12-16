@@ -1,7 +1,7 @@
 import { and, asc, eq, gte, isNull, isNotNull, like, lt, or, sql } from "drizzle-orm";
 import { db, type DB } from "@karakeep/db";
 import { assets, AssetTypes, bookmarkLinks, bookmarks, swipeSocialArchives, swipeSocialCharges } from "@karakeep/db/schema";
-import { getSocialConfig, type SocialConfig, newAssetId, QuotaService, saveAssetFromFile, silentDeleteAsset } from "@karakeep/shared-server";
+import { getSocialConfig, type SocialConfig, newAssetId, QuotaService, saveAssetFromFile, silentDeleteAsset, triggerSearchReindex } from "@karakeep/shared-server";
 import { canReserveSocial, instagramPostUrl, socialBackupWindow, SOCIAL_JOB_CAP_MICROS, SOCIAL_POST_LIMIT, utcMonth, type SocialMedia } from "@karakeep/shared/swipe/socialArchive";
 import logger from "@karakeep/shared/logger";
 import { mkdtemp, rm } from "node:fs/promises";
@@ -106,6 +106,7 @@ async function processArchive(claim:Claim, config:SocialConfig, shutdown:AbortSi
       tx.update(swipeSocialCharges).set({settledMicros:billed,finishedAt:new Date()}).where(eq(swipeSocialCharges.id,claim.requestId)).run();
     },{behavior:"immediate"});
     attached=true;
+    try { await triggerSearchReindex(claim.bookmarkId,{groupId:claim.userId}); } catch { logger.warn("Instagram archive saved; search reindex deferred"); }
     logger.info(`Swipe Instagram archive ${complete?"completed":"partial"}`);
   } catch {
     // Never log tokens, remote URLs, response bodies, captions or provider error strings.
