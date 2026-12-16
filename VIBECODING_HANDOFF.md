@@ -1,5 +1,23 @@
 # Swipe - Vibe Coding handoff
 
+## Development pause - 2026-12-15
+
+- Development intentionally paused by Alex.
+- Stable checkpoint: r20source1, commit 1db32a62.
+- All 1,302 automated tests passed on Ninja.
+- Production and retention verified; r19source1 is the rollback.
+- Manual validation remains deferred, not passed.
+- No further implementation is authorized until development resumes.
+- Future ideas, not prioritized or approved for implementation:
+  - Rediscovery of saved inspiration.
+  - Visual similarity search.
+  - Idea Lab.
+  - Moodboard Canvas.
+  - Extended AI intelligence for websites, PDFs and text.
+  - Browser extension redesign.
+- On resumption, verify repository and production state before changing anything.
+- No automatic GitHub Actions, rebuild or deployment for this documentation-only checkpoint.
+
 ## Current checkpoint (2026-12-15) - r20source1
 - Repository TheCuriousProcrastinator/Swipe; default main, active swipe/cosmos. HEAD is the commit containing this checkpoint. Authoritative checkout on Ninja: $HOME/Documents/Vibe Coding/Swipe. origin is upstream/read-only; swipe is the fork push target. No release/tag; Karakeep 0.36.0 compatibility. Prior committed base ee154ec9b0d496c19200c8a38f131cc73daa57b9.
 - Live swipe-local:0.36.0-intelligence-r20source1 (sha256:e509ddc932245336c6de0c84510b76cbdf3ed2513d96715a95fdfecbe77e9569). Rollback swipe-local:0.36.0-intelligence-r19source1 (sha256:88dbb23ae8cf56f7abf006e57f8d447001a919d35228c77afe462eaf9d5bb5f7). Retained builders: swipe-local:web-r20source1 (sha256:339fbb7e9e58171df64c2b16ccf62e5dcafda7e124f79b8eb7f88f4fb93b2d39); swipe-local:workers-r20source1 (sha256:545212a99abd09887a67ec5e5b3ffcb9422cdd643adb61e7494a8001f0ec911f); swipe-local:web-r19source1 (sha256:1c2f5421f80c9e2509708bc234dc1b73554a777b28e25f13ccda5b7d707dc5bd); swipe-local:workers-r19source1 (sha256:60d38a21d7e2b6d035ad550173ddf6b188fcc2b163b86bca25d4d98402a92f06). Verified rollback DB at /Volumes/Alex SSD/swipe/.rollback/20261215-192546-r20source1. The public HTTPS endpoint returned 200 after a transient post-deploy timeout. Retention state ~/.swipe-image-retention/state.json reconciled; r18social4 images deliberately left intact. Do not prune unrelated images, data, or global cache. Scheduler enabled at deployment.
