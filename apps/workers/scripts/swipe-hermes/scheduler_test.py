@@ -176,8 +176,8 @@ class GuardTests(unittest.TestCase):
 
     def test_quota_fail_closed(self):
         for response, code in [('unparseable', 'quota-unknown'),
-                               ('Weekly: 91% remaining\nSession: 99% remaining', 'quota-low')]:
-            with patch.object(runner, 'run', return_value=response):
+                               ('Weekly: 5% remaining\nSession: 99% remaining', 'quota-low')]:
+            with patch.object(runner, 'run', return_value=response), patch.object(runner, 'cli', return_value={'weeklyReserve':5,'sessionReserve':10}):
                 with self.assertRaisesRegex(runner.Deferred, code):
                     runner.quota()
 

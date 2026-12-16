@@ -127,6 +127,16 @@ export const users = sqliteTable("user", {
   inferredTagLang: text("inferredTagLang"),
 });
 
+// Swipe subscription reserves and last observed account allowance (not live usage).
+export const swipeAiAllowance = sqliteTable("swipeAiAllowance", {
+  userId: text("userId").primaryKey().notNull().references(() => users.id, { onDelete: "cascade" }),
+  weeklyReserve: integer("weeklyReserve").notNull().default(5),
+  sessionReserve: integer("sessionReserve").notNull().default(10),
+  weeklyRemaining: real("weeklyRemaining"),
+  sessionRemaining: real("sessionRemaining"),
+  checkedAt: integer("checkedAt"),
+});
+
 export const accounts = sqliteTable(
   "account",
   {

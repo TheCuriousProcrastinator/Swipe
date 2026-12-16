@@ -1,7 +1,7 @@
 // Local operator-only CLI invoked through docker exec. Not exposed via HTTP.
 import 'dotenv/config';
 import sharp from 'sharp';
-import {readAsset,loadAllPlugins,pendingSourceResearch,claimSourceResearch,currentSourceResearch,finishSourceResearch} from '@karakeep/shared-server';
+import {readAsset,loadAllPlugins,pendingSourceResearch,claimSourceResearch,currentSourceResearch,finishSourceResearch,observeAllowance} from '@karakeep/shared-server';
 import {getSearchClient} from '@karakeep/shared/search';
 import {db} from '@karakeep/db';
 import {bookmarks,bookmarkAssets,swipeImageIntelligence,swipeImagePalettes} from '@karakeep/db/schema';
@@ -30,6 +30,7 @@ async function main(){
     }
     case 'status':result=intelligenceStatus();break;
     case 'inventory':result=libraryInventory();break;
+    case 'quota-observe':result=observeAllowance(db,await stdinJson());break;
     case 'automatic-allowed':result=automaticRequestAllowed(arg);break;
     case 'palette-one': {
       if (!arg) throw new Error('Bookmark ID required');

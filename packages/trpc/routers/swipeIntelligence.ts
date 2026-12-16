@@ -1,6 +1,6 @@
 import { and, eq } from "drizzle-orm";
 import { TRPCError } from "@trpc/server";
-import { triggerSearchReindex } from "@karakeep/shared-server";
+import { triggerSearchReindex, allowanceLimitsSchema, readAllowance, saveAllowance } from "@karakeep/shared-server";
 import logger from "@karakeep/shared/logger";
 import { z } from "zod";
 import { bookmarkAssets, bookmarks, swipeImageIntelligence, swipeImagePalettes, users } from "@karakeep/db/schema";
@@ -19,6 +19,14 @@ function verifyImage(ctx: AuthedContext, input: z.infer<typeof inputSchema>) {
   if (!image) throw new TRPCError({ code: "NOT_FOUND", message: "Image not found" });
 }
 export const swipeIntelligenceRouter = router({
+  allowanceSettings: sessionProcedure.query(({ ctx }) => {
+    const owner = ctx.db.select({ enabled: users.swipeAutoImageAnalysis }).from(users).where(eq(users.id, ctx.user.id)).get();
+    if (!owner) throw new TRPCError({ code: "NOT_FOUND" });
+    return { ...readAllowance(ctx.db, ctx.user.id), automaticEnabled: owner.enabled };
+  }),
+  setAllowanceLimits: sessionProcedure.input(allowanceLimitsSchema).mutation(({ ctx, input }) => {
+    return saveAllowance(ctx.db, ctx.user.id, input);
+  }),
   queueSettings: sessionProcedure.query(({ ctx }) => {
     const owner = ctx.db.select({ enabled: users.swipeAutoImageAnalysis }).from(users)
       .where(eq(users.id, ctx.user.id)).get();

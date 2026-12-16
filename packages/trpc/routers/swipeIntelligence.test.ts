@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, test } from "vitest";
 import { eq } from "drizzle-orm";
+import { observeAllowance } from "@karakeep/shared-server";
 import { users, bookmarks, bookmarkAssets, swipeImageIntelligence, swipeImagePalettes, tagsOnBookmarks } from "@karakeep/db/schema";
 import { BookmarkTypes } from "@karakeep/shared/types/bookmarks";
 import type { CustomTestContext } from "../testUtils";
@@ -19,6 +20,34 @@ async function seed(ctx: CustomTestContext, complete = true) {
   return ctx.apiCallers[0].swipeIntelligence;
 }
 describe("Swipe intelligence details", () => {
+  test<CustomTestContext>("allowance limits default, persist and remain owner scoped", async (ctx) => {
+    const api=await seed(ctx,false);
+    expect(await api.allowanceSettings()).toMatchObject({weeklyReserve:5,sessionReserve:10,checkedAt:null});
+    await api.setAllowanceLimits({weeklyReserve:20,sessionReserve:15});
+    expect(await api.allowanceSettings()).toMatchObject({weeklyReserve:20,sessionReserve:15});
+    expect(await ctx.apiCallers[1].swipeIntelligence.allowanceSettings()).toMatchObject({weeklyReserve:5,sessionReserve:10});
+    for (const limits of [{weeklyReserve:-1,sessionReserve:10},{weeklyReserve:5,sessionReserve:51},{weeklyReserve:1.5,sessionReserve:10}]) {
+      await expect(api.setAllowanceLimits(limits)).rejects.toMatchObject({code:"BAD_REQUEST"});
+    }
+    await expect(ctx.unauthedAPICaller.swipeIntelligence.setAllowanceLimits({weeklyReserve:0,sessionReserve:0})).rejects.toMatchObject({code:"UNAUTHORIZED"});
+    await api.setAllowanceLimits({weeklyReserve:0,sessionReserve:50});
+    expect(await api.allowanceSettings()).toMatchObject({weeklyReserve:0,sessionReserve:50});
+  });
+  test<CustomTestContext>("host observation preserves configured reserves and is scoped to the active image owner", async (ctx) => {
+    const api=await seed(ctx,false);
+    await api.setAllowanceLimits({weeklyReserve:25,sessionReserve:10});
+    expect(observeAllowance(ctx.db,{weeklyRemaining:24,sessionRemaining:99},1234)).toEqual({weeklyReserve:25,sessionReserve:10});
+    expect(await api.allowanceSettings()).toMatchObject({weeklyRemaining:24,sessionRemaining:99,checkedAt:1234});
+    expect(await ctx.apiCallers[1].swipeIntelligence.allowanceSettings()).toMatchObject({checkedAt:null});
+    observeAllowance(ctx.db,null,1235);
+    expect(await api.allowanceSettings()).toMatchObject({weeklyReserve:25,weeklyRemaining:null,checkedAt:1235});
+    const other=ctx.db.select().from(users).where(eq(users.email,"test2@test.com")).get()!;
+    await ctx.db.insert(bookmarks).values({id:"other-image",userId:other.id,type:BookmarkTypes.ASSET});
+    await ctx.db.insert(bookmarkAssets).values({id:"other-image",assetId:"other-asset",assetType:"image"});
+    expect(observeAllowance(ctx.db,{weeklyRemaining:99,sessionRemaining:99})).toBeNull();
+    expect(await api.allowanceSettings()).toMatchObject({checkedAt:1235});
+  });
+
   test<CustomTestContext>("explicit requests are owner scoped and idempotent while automatic is off", async (ctx) => {
     const api=await seed(ctx,false);
     await expect(ctx.apiCallers[1].swipeIntelligence.requestAnalysis(input)).rejects.toMatchObject({code:"NOT_FOUND"});

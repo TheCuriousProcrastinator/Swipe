@@ -7,6 +7,7 @@ import SidebarSectionHeading from "@/components/shared/sidebar/SidebarSectionHea
 import { Button } from "@/components/ui/button";
 import { Separator } from "@/components/ui/separator";
 import { SourceDiscoverySection } from "./SourceDiscoverySection";
+import { allowanceWaitReason } from "@karakeep/shared/swipe/allowanceWaitReason";
 import { toast } from "@/components/ui/sonner";
 import { useTRPC } from "@karakeep/shared-react/trpc";
 import { useUpdateBookmarkTags } from "@karakeep/shared-react/hooks/bookmarks";
@@ -38,6 +39,12 @@ export function SwipeIntelligenceSection({ bookmark, assetId }: { bookmark: ZBoo
   };
   const data=query.data;
   const ai=data?.analysis;
+  const allowance=useQuery(api.swipeIntelligence.allowanceSettings.queryOptions(undefined,{
+    enabled:ai?.status==="pending",refetchInterval:ai?.status==="pending"?5000:false,
+  }));
+  const queuedReason=ai?.status==="pending"&&!ai.manualRequested&&allowance.data?.automaticEnabled===false
+    ? "Automatic analysis is disabled. Enable it in Intelligence settings or request this image explicitly."
+    : allowanceWaitReason(allowance.data);
   const result=ai?.result;
   const status = result ? "Analyzed" : ai?.status === "running" ? "Analyzing" : ai?.status === "pending" ? "Queued" : ai?.status === "failure" || ai?.status === "uncertain" ? "Retry needed" : "Not analyzed";
   const lines=draft?.text.split("\n").map(x=>x.trim()).filter(Boolean)??[];
@@ -93,7 +100,8 @@ export function SwipeIntelligenceSection({ bookmark, assetId }: { bookmark: ZBoo
             if(uncertain&&!window.confirm("The previous request may have completed at the provider. Retry this image and potentially use additional allowance?"))return;
             request.mutate({...input,retryUncertain:uncertain});
           }}>{ai?.status==="failure"||ai?.status==="uncertain"?"Retry analysis":"Analyze image"}</Button>}
-          {!result && ai?.manualRequested && ai.status==="pending" && <p className="text-xs text-muted-foreground">Requested manually. Waiting for the host scheduler and safety checks.</p>}
+          {!result && ai?.status==="pending" && queuedReason && <p className="text-xs text-muted-foreground">{queuedReason}</p>}
+          {!result && ai?.manualRequested && ai.status==="pending" && !queuedReason && <p className="text-xs text-muted-foreground">Requested manually. Waiting for the host scheduler and safety checks.</p>}
           </div>
         </details>
       </>}

@@ -12,3 +12,5 @@ export * from "./socialArchiveConfig";
 export * from "./sourceDiscoveryConfig";
 
 export * from "./sourceResearchStore";
+
+export * from "./swipeAllowance";

@@ -7,6 +7,8 @@ import {
   ActionButtonWithTooltip,
 } from "@/components/ui/action-button";
 import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import { allowanceWaitReason } from "@karakeep/shared/swipe/allowanceWaitReason";
 import {
   Field,
   FieldContent,
@@ -931,6 +933,41 @@ export function PromptDemo() {
   );
 }
 
+function SwipeAllowanceSettings() {
+  const api = useTRPC();
+  const state = useQuery(api.swipeIntelligence.allowanceSettings.queryOptions(undefined, { refetchInterval: 5000 }));
+  const [draft, setDraft] = React.useState<{ weeklyReserve: number; sessionReserve: number } | null>(null);
+  const change = useMutation(api.swipeIntelligence.setAllowanceLimits.mutationOptions({
+    onSuccess: async () => { await state.refetch(); setDraft(null); toast({ title: "AI usage limits saved" }); },
+    onError: () => toast({ title: "Could not save AI usage limits", variant: "destructive" }),
+  }));
+  const data = state.data;
+  const limits = draft ?? data;
+  const dirty = !!draft && !!data && (draft.weeklyReserve !== data.weeklyReserve || draft.sessionReserve !== data.sessionReserve);
+  return <SettingsSection title="AI Usage Limits" description="Reserve a portion of your shared ChatGPT subscription allowance for other activities.">
+    {state.isError || !limits ? <p className="text-sm text-muted-foreground">{state.isPending ? "Loading usage limits…" : "Usage limits unavailable."}</p> : <>
+      <SettingsRows>
+        {([['weeklyReserve','Weekly reserve'],['sessionReserve','Session reserve']] as const).map(([key,label]) =>
+          <SettingsRow key={key} label={<FieldLabel htmlFor={`swipe-${key}`}>{label}</FieldLabel>} description="Minimum remaining allowance to reserve.">
+            <div className="flex items-center gap-3">
+              <input id={`swipe-${key}`} type="range" min={0} max={50} step={5} value={limits[key]} disabled={change.isPending}
+                aria-valuetext={`${limits[key]} percent remaining`} className="w-full min-w-0 accent-foreground"
+                onChange={e => setDraft({ weeklyReserve: limits.weeklyReserve, sessionReserve: limits.sessionReserve, [key]: Number(e.currentTarget.value) })}/>
+              <span className="w-10 shrink-0 text-right text-sm tabular-nums">{limits[key]}%</span>
+            </div>
+          </SettingsRow>)}
+      </SettingsRows>
+      {dirty && <div className="flex justify-end gap-2"><Button type="button" variant="ghost" size="sm" disabled={change.isPending} onClick={() => setDraft(null)}>Discard</Button><Button type="button" size="sm" disabled={change.isPending} onClick={() => draft && change.mutate(draft)}>Save limits</Button></div>}
+      <p className="text-xs text-muted-foreground">Applies to image Intelligence and Source Discovery. Processing pauses at or below either reserve, or if allowance cannot be verified. The scheduler retries automatically after its cooldown. Backup and other safety checks remain in place.</p>
+      {data?.checkedAt != null && <div className="space-y-1 text-xs text-muted-foreground">
+        <p>Last allowance check: {new Date(data.checkedAt).toLocaleString()}</p>
+        <p>{data.weeklyRemaining == null || data.sessionRemaining == null ? "Allowance unavailable" : `Weekly ${data.weeklyRemaining}% remaining · Session ${data.sessionRemaining}% remaining`}</p>
+        {allowanceWaitReason(data) && <p>{allowanceWaitReason(data)}</p>}
+      </div>}
+    </>}
+  </SettingsSection>;
+}
+
 function SwipeImageSettings() {
   const api = useTRPC();
   const state = useQuery(api.swipeIntelligence.queueSettings.queryOptions(undefined, { refetchInterval: 5000 }));
@@ -975,14 +1012,13 @@ function SwipeImageSettings() {
           </div>
         </div> : <p className="text-sm text-muted-foreground">{state.isPending ? "Loading queue…" : "Queue status unavailable."}</p>}
       </SettingsSection>
-      <SettingsSection title="AI provider and allowance" description="Swipe uses the existing Hermes subscription connection.">
+      <SwipeAllowanceSettings />
+      <SettingsSection title="AI provider" description="Swipe uses the existing Hermes subscription connection.">
         <SettingsRows>
           <SettingsRow label="Provider" inline><span className="text-sm">Hermes (OpenAI Codex)</span></SettingsRow>
           <SettingsRow label="Model" inline><span className="text-sm">GPT-6.2 Sol</span></SettingsRow>
-          <SettingsRow label="Weekly allowance guard" inline><span className="text-sm tabular-nums">Above 91% remaining</span></SettingsRow>
-          <SettingsRow label="Session allowance guard" inline><span className="text-sm tabular-nums">Above 15% remaining</span></SettingsRow>
         </SettingsRows>
-        <p className="text-xs leading-relaxed text-muted-foreground">These are shared-account dispatch thresholds, not live usage or Swipe-only consumption. Backups take priority, and low or unknown allowance blocks dispatch. Request or retry an individual image from its Intelligence section.</p>
+        <p className="text-xs leading-relaxed text-muted-foreground">Allowance is shared with your ChatGPT account, not a Swipe-only budget. Backups take priority, and low or unknown allowance blocks dispatch. Request or retry an individual image from its Intelligence section.</p>
       </SettingsSection>
       <SettingsSection title="Privacy">
         <p className="text-sm leading-relaxed text-muted-foreground">Swipe sends only resized images and a fixed analysis prompt to its image intelligence provider. Your personal tags and notes are not sent or changed by image intelligence. Color extraction runs locally, even when analysis is paused.</p>
