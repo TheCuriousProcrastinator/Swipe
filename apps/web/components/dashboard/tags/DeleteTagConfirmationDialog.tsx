@@ -37,7 +37,7 @@ export default function DeleteTagConfirmationDialog({
       open={open}
       setOpen={setOpen}
       title={`Delete ${tag.name}?`}
-      description={`Are you sure you want to delete the tag "${tag.name}"?`}
+      description={`This removes the tag "${tag.name}" from all saved items. The items themselves will not be deleted.`}
       actionButton={(setDialogOpen) => (
         <ActionButton
           type="button"

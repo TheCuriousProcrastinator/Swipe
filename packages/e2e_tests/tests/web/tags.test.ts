@@ -197,9 +197,8 @@ it("deletes a tag from the tags page", async ({ page }) => {
   await goto(page, "/dashboard/tags");
 
   const stalePill = page.getByRole("link", { name: /^stale\s*1$/ });
-  await stalePill.hover();
-  // The delete button that shows up on hover has no accessible name.
-  await stalePill.locator("xpath=following-sibling::button").click();
+  await page.getByRole("button", { name: "Options for stale", exact: true }).click();
+  await page.getByRole("menuitem", { name: "Delete", exact: true }).click();
   const dialog = page.getByRole("dialog", { name: "Delete stale?" });
   await dialog.getByRole("button", { name: "Delete", exact: true }).click();
   await expect(dialog).not.toBeVisible();
@@ -210,6 +209,74 @@ it("deletes a tag from the tags page", async ({ page }) => {
   await expect(stalePill).toHaveCount(0);
   expect(await getTagByName(trpc, "stale")).toBeUndefined();
   expect(await getTagNamesOfBookmark(trpc, bookmark.id)).toEqual(["keeper"]);
+});
+
+it("renames a tag globally from the Tags page using the keyboard", async ({ page }) => {
+  const { trpc, email } = await createWebTestUser();
+  const first = await createTaggedBookmark(trpc, "First idea", ["inspo"]);
+  const second = await createTaggedBookmark(trpc, "Second idea", ["inspo"]);
+  const original = await getTagByName(trpc, "inspo");
+  await signIn(page, email);
+  await goto(page, "/dashboard/tags");
+  const options = page.getByRole("button", { name: "Options for inspo", exact: true });
+  await options.focus();
+  await options.press("Enter");
+  await expect(page.getByRole("menuitem")).toHaveCount(3);
+  await page.getByRole("menuitem", { name: "Rename", exact: true }).click();
+  const dialog = page.getByRole("dialog", { name: "Rename tag" });
+  const input = dialog.getByLabel("Tag name");
+  await expect(input).toHaveValue("inspo");
+  await expect(input).toBeFocused();
+  await expect.poll(() => input.evaluate((el: HTMLInputElement) => [el.selectionStart, el.selectionEnd])).toEqual([0, 5]);
+  await input.press("Escape");
+  await expect(dialog).not.toBeVisible();
+  await expect(options).toBeFocused();
+  await options.press("Enter");
+  await page.getByRole("menuitem", { name: "Rename", exact: true }).click();
+  await input.fill("inspiration");
+  await input.press("Enter");
+  await expect(dialog).not.toBeVisible();
+  const pill = page.getByRole("link", { name: /^inspiration\s*2$/ });
+  await expect(pill).toBeVisible();
+  expect(await getTagByName(trpc, "inspo")).toBeUndefined();
+  expect((await getTagByName(trpc, "inspiration"))?.id).toBe(original?.id);
+  expect(await getTagNamesOfBookmark(trpc, first.id)).toEqual(["inspiration"]);
+  expect(await getTagNamesOfBookmark(trpc, second.id)).toEqual(["inspiration"]);
+  await reload(page);
+  await expect(pill).toBeVisible();
+  await pill.click();
+  await expect(page).toHaveURL(new RegExp(`/dashboard/tags/${original!.id}$`));
+});
+
+it("offers explicit merge after a duplicate rename on the Tags page", async ({ page }) => {
+  const { trpc, email } = await createWebTestUser();
+  const first = await createTaggedBookmark(trpc, "First design", ["designs"]);
+  const second = await createTaggedBookmark(trpc, "Second design", ["design"]);
+  await signIn(page, email);
+  await goto(page, "/dashboard/tags");
+  await page.getByRole("button", { name: "Options for designs", exact: true }).click();
+  await page.getByRole("menuitem", { name: "Rename", exact: true }).click();
+  const rename = page.getByRole("dialog", { name: "Rename tag" });
+  await rename.getByLabel("Tag name").fill("design");
+  await rename.getByRole("button", { name: "Save", exact: true }).click();
+  await expect(rename.getByText(/This tag already exists/)).toBeVisible();
+  expect(await getTagNamesOfBookmark(trpc, first.id)).toEqual(["designs"]);
+  await rename.getByRole("button", { name: "Merge instead" }).click();
+  await expect(rename).not.toBeVisible();
+  const merge = page.getByRole("dialog", { name: "Merge tag" });
+  await retryIfPopoverIsDismissed(async () => {
+    if ((await page.getByRole("listbox").count()) === 0) {
+      await merge.getByRole("combobox").click();
+    }
+    await page.getByRole("option", { name: "design", exact: true }).click({ timeout: 2000 });
+  });
+  await merge.getByRole("button", { name: "Save", exact: true }).click();
+  await expect(merge).not.toBeVisible();
+  await expect(page).toHaveURL(/\/dashboard\/tags$/);
+  await expect(page.getByRole("link", { name: /^design\s*2$/ })).toBeVisible();
+  expect(await getTagByName(trpc, "designs")).toBeUndefined();
+  expect(await getTagNamesOfBookmark(trpc, first.id)).toEqual(["design"]);
+  expect(await getTagNamesOfBookmark(trpc, second.id)).toEqual(["design"]);
 });
 
 it(

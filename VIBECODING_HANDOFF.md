@@ -1,5 +1,28 @@
 # Swipe - Vibe Coding handoff
 
+## Current checkpoint (2026-12-16) - r25tags1r1
+
+- Branch: swipe/cosmos. Previous HEAD: 50520745f553632645750af589bdf0846c337ea4.
+- Karakeep 0.36.0 compatibility. Live: swipe-local:0.36.0-intelligence-r25tags1r1.
+- Tag management directly on Tags page: Rename, Merge, Delete, duplicate-name handling and keyboard focus.
+- Existing search, sorting, bulk editing and drag-to-merge retained.
+- No database schema changes or additional browser dependencies.
+- Local automated validation and deployment passed, as reported by user. Required build, package tests, typechecks, authenticated gallery, migration, database and host validation gates completed.
+- Browser E2E definitions updated but not executed. Manual tag interaction testing remains deferred.
+- Docker restart resolved stalled container execution during validation.
+- Verified rollback: /Volumes/Alex SSD/swipe/.rollback/20261216-164312-r25tags1r1.
+- Retained image IDs:
+  - swipe-local:0.36.0-intelligence-r25tags1r1: sha256:5660b523eb6ccd7b41c842152d9213a8f16f4125781cb070d774e82465b191a6
+  - swipe-local:web-r25tags1r1: sha256:1eae8040dce090b33020e11e74a688177ecfb63d178aac933b43b0c7eff20c18
+  - swipe-local:workers-r25tags1r1: sha256:300ad1e153d54555dd3b399194b292f25fb46b512355d3c8179d483e435e041a
+  - swipe-local:0.36.0-intelligence-r24quote4fix2: sha256:9914975ae133b4b348cc55fe87d84472a4045722f5ff969cd029128cfc55a274
+  - swipe-local:web-r24quote4fix2: sha256:e58b59b65e947aa2971de46d3de2aa1f11503bf4e3f81456513c8982017ad17c
+  - swipe-local:workers-r24quote4fix2: sha256:cbaa768a572ef99994ff20afb1f761ee60fe7303b1732cdac68d51fbfecb1233
+- Public HTTPS and production health reverified before commit.
+- Next: manual tag editor validation when convenient.
+- GitHub Actions remain manual-dispatch only.
+
+
 ## Current checkpoint (2026-12-16) - r24quote4fix2
 
 - Repository: TheCuriousProcrastinator/Swipe; default main, active swipe/cosmos. HEAD is the commit containing this checkpoint. Previous committed base: 2a773b644293abdddfcf04300fa4c4b204847e43. Ninja checkout remains authoritative. origin is read-only upstream; swipe is the fork push target. Karakeep 0.36.0 compatibility; no new release or tag.

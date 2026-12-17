@@ -15,15 +15,31 @@ import DeleteTagConfirmationDialog from "./DeleteTagConfirmationDialog";
 import { MergeTagModal } from "./MergeTagModal";
 import { RenameTagModal } from "./RenameTagModal";
 
+function ArchivedOption() {
+  const { t } = useTranslation();
+  const { showArchived, onClickShowArchived } = useShowArchived();
+  return (
+    <DropdownMenuItem onClick={onClickShowArchived}>
+      {showArchived ? (
+        <SquareCheck className="size-4" />
+      ) : (
+        <Square className="size-4" />
+      )}
+      <span>{t("actions.toggle_show_archived")}</span>
+    </DropdownMenuItem>
+  );
+}
+
 export function TagOptions({
   tag,
   children,
+  includeArchived = true,
 }: {
-  tag: { id: string; name: string };
+  tag: { id: string; name: string; numBookmarks?: number };
+  includeArchived?: boolean;
   children?: React.ReactNode;
 }) {
   const { t } = useTranslation();
-  const { showArchived, onClickShowArchived } = useShowArchived();
 
   const [deleteTagDialogOpen, setDeleteTagDialogOpen] = useState(false);
   const [mergeTagDialogOpen, setMergeTagDialogOpen] = useState(false);
@@ -52,6 +68,7 @@ export function TagOptions({
         tag={tag}
         open={renameTagDialogOpen}
         setOpen={setRenameTagDialogOpen}
+        onMergeRequested={() => setMergeTagDialogOpen(true)}
       />
       <DropdownMenuTrigger asChild>{children}</DropdownMenuTrigger>
       <DropdownMenuContent
@@ -74,14 +91,7 @@ export function TagOptions({
           <Combine className="size-4" />
           <span>{t("actions.merge")}</span>
         </DropdownMenuItem>
-        <DropdownMenuItem onClick={onClickShowArchived}>
-          {showArchived ? (
-            <SquareCheck className="size-4" />
-          ) : (
-            <Square className="size-4" />
-          )}
-          <span>{t("actions.toggle_show_archived")}</span>
-        </DropdownMenuItem>
+        {includeArchived && <ArchivedOption />}
         <DropdownMenuItem
           onSelect={openAfterMenuCloses(() => setDeleteTagDialogOpen(true))}
         >

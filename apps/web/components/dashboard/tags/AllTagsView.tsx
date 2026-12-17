@@ -32,7 +32,7 @@ import { useTranslation } from "@/lib/i18n/client";
 import { ArrowDownAZ, ChevronDown, Combine, Search, Tag } from "lucide-react";
 import { parseAsStringEnum, useQueryState } from "nuqs";
 
-import type { ZGetTagResponse, ZTagBasic } from "@karakeep/shared/types/tags";
+import type { ZGetTagResponse } from "@karakeep/shared/types/tags";
 import {
   useDeleteUnusedTags,
   usePaginatedSearchTags,
@@ -41,7 +41,6 @@ import { useDebounce } from "@karakeep/shared-react/hooks/use-debounce";
 
 import BulkTagAction from "./BulkTagAction";
 import { CreateTagModal } from "./CreateTagModal";
-import DeleteTagConfirmationDialog from "./DeleteTagConfirmationDialog";
 import { MultiTagSelector } from "./MultiTagSelector";
 import { TagPill } from "./TagPill";
 
@@ -99,14 +98,7 @@ export default function AllTagsView() {
   const hasActiveSearch = searchQuery.length > 0;
   const [draggingEnabled, setDraggingEnabled] = React.useState(false);
 
-  const [selectedTag, setSelectedTag] = React.useState<ZTagBasic | null>(null);
-  const isDialogOpen = !!selectedTag;
-
   const { setVisibleTagIds, isBulkEditEnabled } = useBulkTagActionsStore();
-
-  const handleOpenDialog = React.useCallback((tag: ZTagBasic) => {
-    setSelectedTag(tag);
-  }, []);
 
   function toggleDraggingEnabled(): void {
     setDraggingEnabled(!draggingEnabled);
@@ -228,7 +220,6 @@ export default function AllTagsView() {
                   name={t.name}
                   count={t.numBookmarks}
                   isDraggable={draggingEnabled}
-                  onOpenDialog={handleOpenDialog}
                 />
               ),
             )}
@@ -242,21 +233,10 @@ export default function AllTagsView() {
           </div>
         );
       },
-    [draggingEnabled, handleOpenDialog, hasActiveSearch],
+    [draggingEnabled, hasActiveSearch],
   );
   return (
     <div className="flex flex-col gap-4">
-      {selectedTag && (
-        <DeleteTagConfirmationDialog
-          tag={selectedTag}
-          open={isDialogOpen}
-          setOpen={(o) => {
-            if (!o) {
-              setSelectedTag(null);
-            }
-          }}
-        />
-      )}
       <div className="flex flex-col gap-4">
         <PageHeader title="Tags" actions={<div className="flex min-h-10 flex-wrap items-center justify-end gap-0.5">
             <CreateTagModal />

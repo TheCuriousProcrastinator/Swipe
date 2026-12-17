@@ -1,12 +1,13 @@
 "use client";
 
-import { useEffect } from "react";
+import { useEffect, useRef } from "react";
 import { ActionButton } from "@/components/ui/action-button";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
   DialogClose,
   DialogContent,
+  DialogDescription,
   DialogFooter,
   DialogHeader,
   DialogTitle,
@@ -36,12 +37,16 @@ export function RenameTagModal({
   tag,
   open,
   setOpen,
+  onMergeRequested,
 }: {
-  tag: { id: string; name: string };
+  tag: { id: string; name: string; numBookmarks?: number };
+  onMergeRequested?: () => void;
   open: boolean;
   setOpen: (open: boolean) => void;
 }) {
   const { t } = useTranslation();
+  const inputRef = useRef<HTMLInputElement>(null);
+  const pendingMerge = useRef(false);
 
   const form = useForm<z.infer<typeof formSchema>>({
     resolver: zodResolver(formSchema),
@@ -60,6 +65,17 @@ export function RenameTagModal({
       setOpen(false);
     },
     onError: (e) => {
+      if (
+        onMergeRequested &&
+        e.data?.code === "BAD_REQUEST" &&
+        e.message === "Tag name already exists. You might want to consider a merge instead."
+      ) {
+        form.setError("name", {
+          type: "duplicate",
+          message: "This tag already exists. Choose Merge instead to combine the tags.",
+        });
+        return;
+      }
       toast({ variant: "destructive", description: e.message });
     },
   });
@@ -74,7 +90,21 @@ export function RenameTagModal({
         }
       }}
     >
-      <DialogContent>
+      <DialogContent
+        onOpenAutoFocus={(event) => {
+          if (inputRef.current) {
+            event.preventDefault();
+            inputRef.current.focus();
+            inputRef.current.select();
+          }
+        }}
+        onCloseAutoFocus={() => {
+          if (pendingMerge.current) {
+            pendingMerge.current = false;
+            onMergeRequested?.();
+          }
+        }}
+      >
         <Form {...form}>
           <form
             onSubmit={form.handleSubmit((values) => {
@@ -83,6 +113,13 @@ export function RenameTagModal({
           >
             <DialogHeader>
               <DialogTitle>{t("tags.rename_tag")}</DialogTitle>
+              <DialogDescription>
+                {tag.numBookmarks === undefined
+                  ? "This renames the tag everywhere it is used."
+                  : tag.numBookmarks === 0
+                    ? "This renames the unused tag."
+                    : `This renames the tag across ${tag.numBookmarks} saved ${tag.numBookmarks === 1 ? "item" : "items"}.`}
+              </DialogDescription>
             </DialogHeader>
             <div className="py-4">
               <FormField
@@ -94,8 +131,11 @@ export function RenameTagModal({
                     <FormControl>
                       <Input
                         placeholder={t("tags.enter_tag_name")}
-                        autoFocus
                         {...field}
+                        ref={(element) => {
+                          field.ref(element);
+                          inputRef.current = element;
+                        }}
                       />
                     </FormControl>
                     <FormMessage />
@@ -104,6 +144,18 @@ export function RenameTagModal({
               />
             </div>
             <DialogFooter>
+              {onMergeRequested && form.formState.errors.name?.type === "duplicate" && (
+                <Button
+                  type="button"
+                  variant="outline"
+                  onClick={() => {
+                    pendingMerge.current = true;
+                    setOpen(false);
+                  }}
+                >
+                  Merge instead
+                </Button>
+              )}
               <DialogClose asChild>
                 <Button type="button" variant="outline">
                   {t("actions.cancel")}
