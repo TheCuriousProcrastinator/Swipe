@@ -69,6 +69,7 @@ import { tweetForUrl, tweetSearchContent, type TweetData } from "@karakeep/share
 
 import { AuthedContext } from "..";
 import { mapDBAssetTypeToUserType } from "../lib/attachments";
+import { getBookmarksConditionFromMatcher } from "../lib/search";
 import { getPreferredLinkPreview } from "../lib/linkPreview";
 import { Asset } from "./assets";
 import { List } from "./lists";
@@ -465,6 +466,9 @@ export class Bookmark extends BareBookmark {
     const filterCount = [input.listId, input.tagId, input.rssFeedId].filter(
       (f) => f !== undefined,
     ).length;
+    if (input.untagged && filterCount > 0) {
+      throw new TRPCError({ code: "BAD_REQUEST", message: "Untagged cannot be combined with a collection, tag or feed" });
+    }
     if (filterCount > 1) {
       throw new TRPCError({
         code: "BAD_REQUEST",
@@ -529,11 +533,16 @@ export class Bookmark extends BareBookmark {
         : or(ne(bookmarks.userId, ctx.user.id), eq(column, false));
     };
 
+    const untaggedCondition = input.untagged
+      ? await getBookmarksConditionFromMatcher(ctx, { type: "tagged", tagged: false })
+      : undefined;
+
     // Build common filter conditions (archived, favourited, ids, smart list)
     const buildCommonFilters = (
       includesOthersBookmarks = false,
     ): (SQL | undefined)[] => [
       smartListCondition,
+      untaggedCondition,
       buildStateFilter(
         bookmarks.archived,
         input.archived,

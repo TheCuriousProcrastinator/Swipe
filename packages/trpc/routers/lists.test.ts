@@ -44,6 +44,23 @@ async function getRuleByName(api: APICallerType, name: string) {
 beforeEach<CustomTestContext>(defaultBeforeEach(true));
 
 describe("Lists Routes", () => {
+  test<CustomTestContext>("preserves collection icon metadata and legacy emoji compatibility", async ({ apiCallers }) => {
+    const owner = apiCallers[0];
+    const viewer = apiCallers[1];
+    const list = await owner.lists.create({ name: "Custom icon", type: "manual", icon: "📁", swipeIcon: "camera:sage" });
+    expect(list).toMatchObject({ icon: "📁", swipeIcon: "camera:sage" });
+    expect((await owner.lists.get({ listId: list.id })).swipeIcon).toBe("camera:sage");
+    expect((await owner.lists.edit({ listId: list.id, name: "Renamed" })).swipeIcon).toBe("camera:sage");
+    await shareList(owner, viewer, list.id, "viewer");
+    expect((await viewer.lists.get({ listId: list.id })).swipeIcon).toBe("camera:sage");
+    await expect(viewer.lists.edit({ listId: list.id, swipeIcon: "film:mono" })).rejects.toThrow();
+    await expect(owner.lists.edit({ listId: list.id, swipeIcon: "bad:mono" })).rejects.toThrow();
+    expect((await owner.lists.edit({ listId: list.id, swipeIcon: "film:mono" })).swipeIcon).toBe("film:mono");
+    expect(await owner.lists.edit({ listId: list.id, icon: "🎬", swipeIcon: null })).toMatchObject({ icon: "🎬", swipeIcon: null });
+    await owner.lists.edit({ listId: list.id, swipeIcon: "camera:sage" });
+    expect(await owner.lists.edit({ listId: list.id, icon: "⭐" })).toMatchObject({ icon: "⭐", swipeIcon: null });
+  });
+
   test<CustomTestContext>("create list", async ({ apiCallers }) => {
     const api = apiCallers[0].lists;
     const newListInput: z.infer<typeof zNewBookmarkListSchema> = {

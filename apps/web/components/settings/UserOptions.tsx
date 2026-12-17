@@ -1,5 +1,6 @@
 "use client";
 
+import { useCollectionIconMode, setCollectionIconMode } from "@/lib/collectionIconMode";
 import { useEffect, useState } from "react";
 import { useClientConfig } from "@/lib/clientConfig";
 import { useTranslation } from "@/lib/i18n/client";
@@ -105,6 +106,7 @@ export default function UserOptions() {
   const { t } = useTranslation();
   const clientConfig = useClientConfig();
   const data = useUserSettings();
+  const collectionIconMode = useCollectionIconMode();
   const { savedField, failedField, markSaved, markFailed, save } =
     useAutosavedSettings<SavableField>();
   const hint = (field: SavableField) => (
@@ -184,6 +186,21 @@ export default function UserOptions() {
           hint={hint("theme")}
         >
           <ThemeSelect onSaved={() => markSaved("theme")} />
+        </SettingsRow>
+
+        <SettingsRow
+          label={<Label htmlFor="collection-icon-mode">Collection icons</Label>}
+          description="Use saved colors or display all Swipe icons in monochrome. Emoji icons remain unchanged."
+        >
+          <Select value={collectionIconMode} onValueChange={value => {
+            if (value === "colors" || value === "monochrome") setCollectionIconMode(value);
+          }}>
+            <SelectTrigger id="collection-icon-mode"><SelectValue /></SelectTrigger>
+            <SelectContent>
+              <SelectItem value="colors">Use collection colors</SelectItem>
+              <SelectItem value="monochrome">Always monochrome</SelectItem>
+            </SelectContent>
+          </Select>
         </SettingsRow>
 
         <SettingsRow

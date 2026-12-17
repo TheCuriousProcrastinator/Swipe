@@ -757,6 +757,13 @@
       "when": 1797400000001,
       "tag": "0107_swipe_quote_style",
       "breakpoints": true
+    },
+    {
+      "idx": 108,
+      "version": "6",
+      "when": 1797530000000,
+      "tag": "0108_swipe_collection_icon",
+      "breakpoints": true
     }
   ]
 }

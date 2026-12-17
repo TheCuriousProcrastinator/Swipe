@@ -698,13 +698,13 @@ describe("getBookmarkIdsFromMatcher", () => {
   it("should handle tagged matcher", async () => {
     const matcher: Matcher = { type: "tagged", tagged: true };
     const result = await getBookmarkIdsFromMatcher(mockCtx, matcher);
-    expect(result.sort()).toEqual(["b1", "b2", "b4", "b5", "b6"]);
+    expect(result.sort()).toEqual(["b4", "b5"]);
   });
 
   it("should handle tagged matcher with tagged=false", async () => {
     const matcher: Matcher = { type: "tagged", tagged: false };
     const result = await getBookmarkIdsFromMatcher(mockCtx, matcher);
-    expect(result).toEqual(["b3"]);
+    expect(result.sort()).toEqual(["b1", "b2", "b3", "b6"]);
   });
 
   it("should handle inlist matcher", async () => {

@@ -52,9 +52,7 @@ import { useDebounce } from "@karakeep/shared-react/hooks/use-debounce";
 import { useUpdateUserSettings } from "@karakeep/shared-react/hooks/users";
 import { useTRPC } from "@karakeep/shared-react/trpc";
 import {
-  buildImagePrompt,
   buildSummaryPromptUntruncated,
-  buildTextPromptUntruncated,
 } from "@karakeep/shared/prompts";
 import {
   zNewPromptSchema,
@@ -101,13 +99,11 @@ export function AIPreferences() {
       ? {
           // Clearing the input sets null, which must not count as a change.
           inferredTagLang: settings.inferredTagLang ?? null,
-          autoTaggingEnabled: settings.autoTaggingEnabled,
           autoSummarizationEnabled: settings.autoSummarizationEnabled,
         }
       : undefined,
   });
 
-  const showAutoTagging = clientConfig.inference.enableAutoTagging;
   const showAutoSummarization = clientConfig.inference.enableAutoSummarization;
 
   const onSubmit = (data: z.infer<typeof zUpdateUserSettingsSchema>) => {
@@ -171,32 +167,6 @@ export function AIPreferences() {
               </SettingsRow>
             )}
           />
-
-          {showAutoTagging && (
-            <Controller
-              name="autoTaggingEnabled"
-              control={form.control}
-              render={({ field, fieldState }) => (
-                <SettingsRow
-                  inline
-                  label={
-                    <FieldLabel htmlFor="autoTaggingEnabled">
-                      {t("settings.ai.auto_tagging")}
-                    </FieldLabel>
-                  }
-                  description={t("settings.ai.auto_tagging_description")}
-                >
-                  <Switch
-                    id="autoTaggingEnabled"
-                    name={field.name}
-                    checked={field.value ?? true}
-                    onCheckedChange={field.onChange}
-                    aria-invalid={fieldState.invalid}
-                  />
-                </SettingsRow>
-              )}
-            />
-          )}
 
           {showAutoSummarization && (
             <Controller
@@ -827,24 +797,8 @@ export function PromptDemo() {
   const settings = useUserSettings();
   const clientConfig = useClientConfig();
 
-  const tagStyle = settings?.tagStyle ?? "as-generated";
-  const curatedTagIds = settings?.curatedTagIds ?? [];
-  const { data: tagsData } = useQuery(
-    api.tags.list.queryOptions(
-      { ids: curatedTagIds },
-      { enabled: curatedTagIds.length > 0 },
-    ),
-  );
   const inferredTagLang =
     settings?.inferredTagLang ?? clientConfig.inference.inferredTagLang;
-
-  // Resolve curated tag names for preview
-  const curatedTagNames =
-    curatedTagIds.length > 0 && tagsData?.tags
-      ? curatedTagIds
-          .map((id) => tagsData.tags.find((tag) => tag.id === id)?.name)
-          .filter((name): name is string => Boolean(name))
-      : undefined;
 
   // Detect whether any prompt uses a tag-list placeholder ($tags / $aiTags / $userTags)
   const allPromptTexts = (prompts ?? []).map((p) => p.text);
@@ -871,47 +825,6 @@ export function PromptDemo() {
       description={t("settings.ai.prompt_preview_description")}
     >
       <div className="space-y-4">
-        <div>
-          <p className="mb-2 text-sm font-medium">
-            {t("settings.ai.text_prompt")}
-          </p>
-          <code className="block whitespace-pre-wrap rounded-md bg-muted p-3 text-sm text-muted-foreground">
-            {buildTextPromptUntruncated(
-              inferredTagLang,
-              withTagsExpanded(
-                (prompts ?? [])
-                  .filter(
-                    (p) =>
-                      p.appliesTo == "text" || p.appliesTo == "all_tagging",
-                  )
-                  .map((p) => p.text),
-              ),
-              "\n<CONTENT_HERE>\n",
-              tagStyle,
-              curatedTagNames,
-            ).trim()}
-          </code>
-        </div>
-        <div>
-          <p className="mb-2 text-sm font-medium">
-            {t("settings.ai.images_prompt")}
-          </p>
-          <code className="block whitespace-pre-wrap rounded-md bg-muted p-3 text-sm text-muted-foreground">
-            {buildImagePrompt(
-              inferredTagLang,
-              withTagsExpanded(
-                (prompts ?? [])
-                  .filter(
-                    (p) =>
-                      p.appliesTo == "images" || p.appliesTo == "all_tagging",
-                  )
-                  .map((p) => p.text),
-              ),
-              tagStyle,
-              curatedTagNames,
-            ).trim()}
-          </code>
-        </div>
         <div>
           <p className="mb-2 text-sm font-medium">
             {t("settings.ai.summarization_prompt")}
@@ -1036,16 +949,13 @@ export default function AISettings() {
       <details className="group rounded-xl border bg-card p-4 sm:p-5" onToggle={event => { if (event.currentTarget.open) setAdvancedLoaded(true); }}>
         <summary className="cursor-pointer list-none rounded-sm outline-none focus-visible:ring-2 focus-visible:ring-ring [&::-webkit-details-marker]:hidden">
           <span className="flex items-center justify-between gap-3 text-sm font-medium">Advanced settings <span aria-hidden="true" className="text-muted-foreground transition-transform group-open:rotate-90">›</span></span>
-          <span className="mt-1 block text-xs text-muted-foreground">Legacy AI preferences, tagging rules and prompt previews.</span>
+          <span className="mt-1 block text-xs text-muted-foreground">Legacy summarization preferences and prompt preview.</span>
         </summary>
         {advancedLoaded && <div className="mt-5 space-y-5">
           <p className="text-sm text-muted-foreground">These settings apply to the original inference system when configured, not Swipe image intelligence. Swipe AI keywords remain separate from personal tags.</p>
           <AIPreferences />
-          <TagStyleSelector />
-          <CuratedTagsSelector />
-          <TaggingRules />
           <details className="rounded-md border p-3" onToggle={event => { if (event.currentTarget.open) setPreviewLoaded(true); }}>
-            <summary className="cursor-pointer text-sm font-medium">Legacy prompt preview</summary>
+            <summary className="cursor-pointer text-sm font-medium">Legacy summarization prompt preview</summary>
             {previewLoaded && <div className="mt-3"><PromptDemo /></div>}
           </details>
         </div>}

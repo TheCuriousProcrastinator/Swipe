@@ -1,5 +1,6 @@
 "use client";
 
+import { CollectionIcon } from "@/components/dashboard/lists/CollectionIcon";
 import Link from "next/link";
 import { CARD_META_CLASS } from "@/components/dashboard/bookmarks/icons";
 import KarakeepLogo from "@/components/KarakeepIcon";
@@ -16,6 +17,7 @@ export default function PublicListHeader({
     name: string;
     description: string | null | undefined;
     icon: string;
+    swipeIcon?: string | null;
     ownerName: string;
     numItems: number;
   };
@@ -27,7 +29,7 @@ export default function PublicListHeader({
       <KarakeepLogo height={38} />
       <div className="flex min-w-0 items-start gap-3">
         <span aria-hidden className="text-3xl leading-tight">
-          {list.icon}
+          <CollectionIcon list={list} />
         </span>
         <div className="min-w-0 flex-1">
           <h1 className="break-words text-2xl font-semibold leading-tight text-foreground">

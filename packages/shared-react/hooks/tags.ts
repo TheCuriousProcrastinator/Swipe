@@ -69,6 +69,7 @@ export function useCreateTag(
     api.tags.create.mutationOptions({
       ...opts,
       onSuccess: (res, req, meta, context) => {
+        queryClient.invalidateQueries(api.tags.untaggedCount.pathFilter());
         queryClient.invalidateQueries(api.tags.list.pathFilter());
         return opts?.onSuccess?.(res, req, meta, context);
       },
@@ -86,6 +87,7 @@ export function useUpdateTag(
     api.tags.update.mutationOptions({
       ...opts,
       onSuccess: (res, req, meta, context) => {
+        queryClient.invalidateQueries(api.tags.untaggedCount.pathFilter());
         queryClient.invalidateQueries(api.tags.list.pathFilter());
         queryClient.invalidateQueries(
           api.tags.get.queryFilter({ tagId: res.id }),
@@ -115,6 +117,7 @@ export function useMergeTag(
     api.tags.merge.mutationOptions({
       ...opts,
       onSuccess: (res, req, meta, context) => {
+        queryClient.invalidateQueries(api.tags.untaggedCount.pathFilter());
         queryClient.invalidateQueries(api.tags.list.pathFilter());
         [res.mergedIntoTagId, ...res.deletedTags].forEach((tagId) => {
           queryClient.invalidateQueries(api.tags.get.queryFilter({ tagId }));
@@ -143,6 +146,7 @@ export function useDeleteTag(
     api.tags.delete.mutationOptions({
       ...opts,
       onSuccess: (res, req, meta, context) => {
+        scheduleInvalidateQueries(queryClient, api.tags.untaggedCount.pathFilter());
         scheduleInvalidateQueries(queryClient, api.tags.list.pathFilter());
         scheduleInvalidateQueries(
           queryClient,
@@ -164,6 +168,7 @@ export function useDeleteUnusedTags(
     api.tags.deleteUnused.mutationOptions({
       ...opts,
       onSuccess: (res, req, meta, context) => {
+        queryClient.invalidateQueries(api.tags.untaggedCount.pathFilter());
         queryClient.invalidateQueries(api.tags.list.pathFilter());
         return opts?.onSuccess?.(res, req, meta, context);
       },

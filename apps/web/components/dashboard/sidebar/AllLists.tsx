@@ -1,5 +1,6 @@
 "use client";
 
+import { CollectionIcon } from "@/components/dashboard/lists/CollectionIcon";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { usePathname } from "next/navigation";
 import SidebarItem from "@/components/shared/sidebar/SidebarItem";
@@ -124,7 +125,7 @@ function DroppableListSidebarItem({
       }
       logo={
         <span className="flex">
-          <span className="text-lg"> {node.item.icon}</span>
+          <span className="text-lg"> <CollectionIcon list={node.item} /></span>
         </span>
       }
       name={node.item.name}

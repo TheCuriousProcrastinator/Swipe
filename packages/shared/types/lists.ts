@@ -1,6 +1,7 @@
 import { z } from "zod";
 
 import { parseSearchQuery } from "../searchQueryParser";
+import { zSwipeCollectionIcon } from "../swipe/collectionIcon";
 
 export const MAX_LIST_NAME_LENGTH = 100;
 export const MAX_LIST_DESCRIPTION_LENGTH = 500;
@@ -23,6 +24,7 @@ export const zNewBookmarkListSchema = z
       )
       .optional(),
     icon: z.string(),
+    swipeIcon: zSwipeCollectionIcon.nullish(),
     type: z.enum(["manual", "smart"]).optional().default("manual"),
     query: z.string().min(1).optional(),
     parentId: z.string().nullish(),
@@ -53,6 +55,7 @@ export const zBookmarkListSchema = z.object({
   name: z.string(),
   description: z.string().nullish(),
   icon: z.string(),
+  swipeIcon: z.string().nullish(),
   parentId: z.string().nullable(),
   type: z.enum(["manual", "smart"]).default("manual"),
   query: z.string().nullish(),
@@ -82,6 +85,7 @@ export const zEditBookmarkListSchema = z.object({
     )
     .nullish(),
   icon: z.string().optional(),
+  swipeIcon: zSwipeCollectionIcon.nullish(),
   parentId: z.string().nullish(),
   query: z.string().min(1).optional(),
   public: z.boolean().optional(),

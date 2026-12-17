@@ -62,6 +62,29 @@ vi.mock("@karakeep/shared-server", async (original) => {
 beforeEach<CustomTestContext>(defaultBeforeEach(true));
 
 describe("Bookmark Routes", () => {
+  test<CustomTestContext>("untagged active gallery and count agree, exclude other owners and legacy AI tags", async ({ apiCallers, db }) => {
+    const [owner, other] = apiCallers;
+    const create = (api: APICallerType, text: string, archived = false) => api.bookmarks.createBookmark({ type: BookmarkTypes.TEXT, text, archived });
+    const blank = await create(owner, "Untagged fixture");
+    const aiOnly = await create(owner, "Historical AI tag fixture");
+    const human = await create(owner, "Human tag fixture");
+    await create(owner, "Archived fixture", true);
+    await create(other, "Other owner fixture");
+    const legacy = await owner.tags.create({ name: "legacy fixture" });
+    const manual = await owner.tags.create({ name: "manual fixture" });
+    await db.insert(tagsOnBookmarks).values({ bookmarkId: aiOnly.id, tagId: legacy.id, attachedBy: "ai" });
+    await owner.bookmarks.updateTags({ bookmarkId: human.id, attach: [{ tagId: manual.id }], detach: [] });
+    const ids = async () => (await owner.bookmarks.getBookmarks({ untagged: true, archived: false })).bookmarks.map(b => b.id).sort();
+    expect(await ids()).toEqual([blank.id, aiOnly.id].sort());
+    expect(await owner.tags.untaggedCount()).toBe(2);
+    await owner.bookmarks.updateTags({ bookmarkId: blank.id, attach: [{ tagId: manual.id }], detach: [] });
+    expect(await ids()).toEqual([aiOnly.id]);
+    expect(await owner.tags.untaggedCount()).toBe(1);
+    await owner.bookmarks.updateTags({ bookmarkId: blank.id, attach: [], detach: [{ tagId: manual.id }] });
+    expect(await owner.tags.untaggedCount()).toBe(2);
+    await expect(owner.bookmarks.getBookmarks({ untagged: true, tagId: manual.id })).rejects.toThrow(/Untagged cannot/);
+    expect(await other.tags.untaggedCount()).toBe(1);
+  });
   async function createTestTag(api: APICallerType, tagName: string) {
     const result = await api.tags.create({ name: tagName });
     return result.id;

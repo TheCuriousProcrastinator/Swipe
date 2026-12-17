@@ -1,5 +1,25 @@
 # Swipe - Vibe Coding handoff
 
+## Current checkpoint (2026-12-17) - r29collection1
+
+- Repository: TheCuriousProcrastinator/Swipe; default main; development branch swipe/cosmos. Parent HEAD: 9418eb01d6b6e5a886b1dbca7368d567355b4256.
+- Karakeep 0.36.0 compatibility. Live: swipe-local:0.36.0-intelligence-r29collection1.
+- r26: curated collection icons, adaptive theme colors, monochrome mode and legacy emoji fallback; additive migration 0108.
+- r27: manual-only Tagged/Untagged behavior, live Untagged count and gallery, hidden empty Unused tags, removed legacy AI tag controls; preserved historical tags and Swipe intelligence/semantic search.
+- r28: compact Tags layout; browser-side legacy TrueType cmap header repair on a preview-only copy after normal FontFace failure. Original bytes and glyph mappings preserved. Repair is intentionally limited to malformed redundant cmap headers. Initial deployment stopped at operation lock; validated candidate resumed successfully as reported by user.
+- r29: direct collection pill removal and Undo; name link preserved; editable manual collections only.
+- Local r28 validation log: 1,358 application tests passed, all typechecks, builds, migration and authenticated SSR checks passed. User reported r29 installer/test pass; exact validated source bytes, retained builder image IDs, production health and public HTTPS rechecked before this commit. No new test run during commit.
+- Manual collection removal/Undo reported passed. Full browser E2E execution and comprehensive theme/mobile, legacy-font and tag regression testing not independently verified; deferred as appropriate.
+- Rollback: /Volumes/Alex SSD/swipe/.rollback/20261217-180207-r29collection1 (prior r28 image).
+- Retained image IDs:
+  - swipe-local:0.36.0-intelligence-r28polish1: sha256:fed6bf116a91081882e5a03c576bfff62eb56288b8cd2a3ea209012180fb4703
+  - swipe-local:0.36.0-intelligence-r29collection1: sha256:e839318410f2aaaee65f32e6916d2f0e479fca52068b0c40157fc7afb47a13b0
+  - swipe-local:web-r28polish1: sha256:eada12c79e3d3f12b8a01f5ca9b870ca751070a8c0da9f277f5d077882891a68
+  - swipe-local:web-r29collection1: sha256:c53ed94d92df72ef628b6c23908573a14fc1518456f882c29d0200fe943ae8cc
+  - swipe-local:workers-r28polish1: sha256:ac0614fa62c81c54273a269023b728b6eb592556a9f8fd1464497aa4e7c6d89f
+  - swipe-local:workers-r29collection1: sha256:8a60f5bf67c2fe8d1c7dc9115cb5184fb4c6bc1c27e537ce4e57bf5951e6bc48
+- Next: continue development from this checkpoint; retain existing backup/operation-lock and deployment gates. GitHub Actions remain manual-dispatch only.
+
 ## Current checkpoint (2026-12-16) - r25tags1r1
 
 - Branch: swipe/cosmos. Previous HEAD: 50520745f553632645750af589bdf0846c337ea4.

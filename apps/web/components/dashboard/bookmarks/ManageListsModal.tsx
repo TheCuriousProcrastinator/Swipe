@@ -1,3 +1,4 @@
+import { CollectionIconPath } from "@/components/dashboard/lists/CollectionIcon";
 import { useRef, useState } from "react";
 import {
   Command,
@@ -206,7 +207,7 @@ export default function ManageListsModal({
                           )}
                         </span>
                       )}
-                      <span className="min-w-0 truncate">{name}</span>
+                      <CollectionIconPath path={path} />
                       {moveFrom &&
                         (isMember ? (
                           <span className="ml-auto shrink-0 rounded-full border px-1.5 text-xs text-muted-foreground">

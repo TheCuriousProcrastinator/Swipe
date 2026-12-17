@@ -2,6 +2,7 @@
 
 import { useEffect, useId, useRef, useState } from "react";
 import { cn } from "@/lib/utils";
+import { loadPreviewFont } from "@/lib/fontPreviewRepair";
 import { getAssetUrl } from "@karakeep/shared/utils/assetUtils";
 import { isFontMime, MAX_FONT_BYTES } from "@karakeep/shared/swipe/fontTypes";
 
@@ -28,7 +29,7 @@ export default function FontSpecimen({assetId, sample = "Aa Bb Cc", fontSize = 3
         if (!response.ok || !isFontMime(mime) || Number(response.headers.get("content-length")) > MAX_FONT_BYTES) throw new Error("Invalid font response");
         const bytes = await response.arrayBuffer();
         if (!bytes.byteLength || bytes.byteLength > MAX_FONT_BYTES || abort.signal.aborted) throw new Error("Invalid font response");
-        const loaded = await new FontFace(family, bytes).load();
+        const loaded = await loadPreviewFont(family, bytes, abort.signal);
         if (abort.signal.aborted) return;
         face = loaded;
         document.fonts.add(face);

@@ -1,3 +1,4 @@
+import { CollectionIcon } from "@/components/dashboard/lists/CollectionIcon";
 import { useEffect, useState } from "react";
 import { ActionButton } from "@/components/ui/action-button";
 import { Button } from "@/components/ui/button";
@@ -127,7 +128,7 @@ export function MergeListModal({
             </DialogHeader>
             <div className="flex w-full gap-2 py-4">
               <span className="inline-flex aspect-square h-10 items-center justify-center rounded border border-input bg-transparent px-2 text-2xl">
-                {list.icon}
+                <CollectionIcon list={list} />
               </span>
               <Input
                 type="text"

@@ -89,7 +89,7 @@ export async function getBookmarksConditionFromMatcher(
         db
           .select()
           .from(tagsOnBookmarks)
-          .where(eq(tagsOnBookmarks.bookmarkId, bookmarks.id)),
+          .where(and(eq(tagsOnBookmarks.bookmarkId, bookmarks.id), eq(tagsOnBookmarks.attachedBy, "human"))),
       );
     }
     case "listName": {

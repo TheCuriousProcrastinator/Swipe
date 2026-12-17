@@ -1,5 +1,6 @@
 "use client";
 
+import { CollectionIcon } from "@/components/dashboard/lists/CollectionIcon";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
@@ -22,6 +23,7 @@ interface Invitation {
   list: {
     name: string;
     icon?: string;
+    swipeIcon?: string | null;
     description?: string | null;
     owner?: {
       name?: string;
@@ -82,7 +84,7 @@ function InvitationRow({ invitation }: { invitation: Invitation }) {
         <div className="flex items-center gap-2">
           <span className="font-medium">{invitation.list.name}</span>
           <span className="text-xs text-muted-foreground">
-            {invitation.list.icon}
+            <CollectionIcon list={invitation.list} />
           </span>
         </div>
         {invitation.list.description && (

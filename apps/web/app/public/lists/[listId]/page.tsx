@@ -63,6 +63,7 @@ export default async function PublicListPage(props: {
             name: list.name,
             description: list.description,
             icon: list.icon,
+            swipeIcon: list.swipeIcon,
             numItems: list.numItems,
             ownerName: list.ownerName,
           }}

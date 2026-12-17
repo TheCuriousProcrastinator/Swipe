@@ -1,5 +1,8 @@
 import { experimental_trpcMiddleware } from "@trpc/server";
 import { z } from "zod";
+import { and, count, eq } from "drizzle-orm";
+import { bookmarks } from "@karakeep/db/schema";
+import { getBookmarksConditionFromMatcher } from "../lib/search";
 
 import {
   zCreateTagRequestSchema,
@@ -36,6 +39,14 @@ export const ensureTagOwnership = experimental_trpcMiddleware<{
 });
 
 export const tagsAppRouter = router({
+  untaggedCount: tagsProcedure
+    .output(z.number().int().nonnegative())
+    .query(async ({ ctx }) => {
+      const condition = await getBookmarksConditionFromMatcher(ctx, { type: "tagged", tagged: false });
+      const [row] = await ctx.db.select({ total: count() }).from(bookmarks)
+        .where(and(eq(bookmarks.userId, ctx.user.id), eq(bookmarks.archived, false), condition));
+      return row.total;
+    }),
   create: tagsProcedure
     .use(createEventLogMiddleware("tag.create"))
     .input(zCreateTagRequestSchema)

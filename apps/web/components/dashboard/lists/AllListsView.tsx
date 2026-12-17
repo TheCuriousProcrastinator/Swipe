@@ -1,5 +1,6 @@
 "use client";
 
+import { CollectionIcon } from "@/components/dashboard/lists/CollectionIcon";
 import { useMemo, useState } from "react";
 import Link from "next/link";
 import SmartListMarker from "@/components/shared/sidebar/SmartListMarker";
@@ -314,7 +315,7 @@ export default function AllListsView({
             render={({ node, level, open, numBookmarks }) => (
               <ListItem
                 name={node.item.name}
-                icon={node.item.icon}
+                icon={<CollectionIcon list={node.item} />}
                 itemCount={numBookmarks}
                 list={node.item}
                 path={`/dashboard/lists/${node.item.id}`}
@@ -336,7 +337,7 @@ export default function AllListsView({
             render={({ node, open, numBookmarks }) => (
               <ListItem
                 name={node.item.name}
-                icon={node.item.icon}
+                icon={<CollectionIcon list={node.item} />}
                 itemCount={numBookmarks}
                 list={node.item}
                 path={`/dashboard/lists/${node.item.id}`}

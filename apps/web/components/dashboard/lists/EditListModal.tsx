@@ -1,7 +1,6 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState } from "react";
-import dynamic from "next/dynamic";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { ActionButton } from "@/components/ui/action-button";
@@ -64,25 +63,11 @@ import {
 
 import QueryExplainerTooltip from "../search/QueryExplainerTooltip";
 import { BookmarkListSelector } from "./BookmarkListSelector";
+import { CollectionIcon } from "./CollectionIcon";
+import { CollectionIconPicker } from "./CollectionIconPicker";
 import { SmartListPreview } from "./SmartListPreview";
 import { isQueryRepresentableInBuilder } from "./smartListBuilderQuery";
 import { SmartListQueryBuilder } from "./SmartListQueryBuilder";
-
-// The emoji dataset is large, only load it when the picker is opened.
-const EmojiPicker = dynamic(
-  async () => {
-    const [{ default: data }, { default: Picker }] = await Promise.all([
-      import("@emoji-mart/data"),
-      import("@emoji-mart/react"),
-    ]);
-    return function EmojiPicker(props: {
-      onEmojiSelect: (e: { native: string }) => void;
-    }) {
-      return <Picker data={data} {...props} />;
-    };
-  },
-  { ssr: false },
-);
 
 export function EditListModal({
   open: userOpen,
@@ -111,6 +96,7 @@ export function EditListModal({
   }
   const [customOpen, customSetOpen] = useState(false);
   const [advancedOpen, setAdvancedOpen] = useState(false);
+  const [iconPickerOpen, setIconPickerOpen] = useState(false);
 
   const form = useForm({
     resolver: zodResolver(
@@ -121,6 +107,7 @@ export function EditListModal({
       name: list?.name ?? prefill?.name ?? "",
       description: list?.description ?? prefill?.description ?? "",
       icon: list?.icon ?? prefill?.icon ?? "📁",
+      swipeIcon: list ? (list.swipeIcon ?? null) : (prefill?.swipeIcon ?? (prefill?.icon ? null : "folder:mono")),
       parentId: list?.parentId ?? prefill?.parentId,
       type: manualOnly ? "manual" : (list?.type ?? prefill?.type ?? "manual"),
       query: list?.query ?? prefill?.query ?? undefined,
@@ -136,14 +123,17 @@ export function EditListModal({
       name: list?.name ?? prefill?.name ?? "",
       description: list?.description ?? prefill?.description ?? "",
       icon: list?.icon ?? prefill?.icon ?? "📁",
+      swipeIcon: list ? (list.swipeIcon ?? null) : (prefill?.swipeIcon ?? (prefill?.icon ? null : "folder:mono")),
       parentId: list?.parentId ?? prefill?.parentId,
       type: manualOnly ? "manual" : (list?.type ?? prefill?.type ?? "manual"),
       query: list?.query ?? prefill?.query ?? undefined,
     });
     setAdvancedOpen(false);
+    setIconPickerOpen(false);
   }, [open]);
 
   const query = useWatch({ control: form.control, name: "query" });
+  const swipeIcon = useWatch({ control: form.control, name: "swipeIcon" });
   // A query the builder can't show has to stay on screen. Sticky rather than
   // derived, so the field doesn't vanish once a query being typed becomes valid.
   if (!advancedOpen && !isQueryRepresentableInBuilder(query ?? "")) {
@@ -268,20 +258,25 @@ export function EditListModal({
                     return (
                       <FormItem>
                         <FormLabel>{t("lists.icon_label")}</FormLabel>
-                        <Popover>
+                        <Popover open={iconPickerOpen} onOpenChange={setIconPickerOpen}>
                           <FormControl>
                             <PopoverTrigger
+                              type="button"
                               aria-label={t("lists.choose_icon")}
                               className="flex size-10 items-center justify-center rounded-md border border-input text-xl max-sm:size-11"
                             >
-                              {field.value}
+                              <CollectionIcon list={{ icon: field.value, swipeIcon }} preview />
                             </PopoverTrigger>
                           </FormControl>
-                          <PopoverContent className="w-auto">
-                            <EmojiPicker
-                              onEmojiSelect={(e: { native: string }) =>
-                                field.onChange(e.native)
-                              }
+                          <PopoverContent className="w-auto p-3" align="start" collisionPadding={8} onWheel={e => e.stopPropagation()}>
+                            <CollectionIconPicker
+                              value={{ icon: field.value, swipeIcon }}
+                              onIcon={value => form.setValue("swipeIcon", value, { shouldDirty: true, shouldValidate: true })}
+                              onEmoji={emoji => {
+                                field.onChange(emoji);
+                                form.setValue("swipeIcon", null, { shouldDirty: true, shouldValidate: true });
+                              }}
+                              onDone={() => setIconPickerOpen(false)}
                             />
                           </PopoverContent>
                         </Popover>

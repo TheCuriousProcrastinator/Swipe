@@ -1,5 +1,6 @@
 "use client";
 
+import { CollectionIcon } from "@/components/dashboard/lists/CollectionIcon";
 import { useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
 import {
@@ -66,7 +67,7 @@ export default function BatchCollectionPicker({
           >
             <span className="truncate">
               {selected
-                ? `${selected.icon} ${selected.name}`
+                ? <><CollectionIcon list={selected} /> {selected.name}</>
                 : value
                   ? "Current collection"
                   : "No collection"}
@@ -116,7 +117,7 @@ export default function BatchCollectionPicker({
                         }
                       />
                       <span className="truncate">
-                        {list.icon} {list.name}
+                        <CollectionIcon list={list} /> {list.name}
                       </span>
                     </CommandItem>
                   ))}

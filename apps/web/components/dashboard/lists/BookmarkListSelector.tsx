@@ -1,3 +1,4 @@
+import { CollectionIconPath } from "@/components/dashboard/lists/CollectionIcon";
 import { ReactNode, useState } from "react";
 import { Button } from "@/components/ui/button";
 import {
@@ -102,7 +103,6 @@ function ListSelectorComponent({
             <CommandGroup className="max-h-60 overflow-y-auto">
               {allPaths?.map((path) => {
                 const l = path[path.length - 1];
-                const name = listNameFromPath(path);
                 return (
                   <CommandItem
                     key={l.id}
@@ -117,7 +117,7 @@ function ListSelectorComponent({
                         isItemSelected(l.id) ? "opacity-100" : "opacity-0",
                       )}
                     />
-                    {name}
+                    <CollectionIconPath path={path} />
                   </CommandItem>
                 );
               })}
@@ -150,9 +150,6 @@ function BookmarkListSingleSelector({
   const selectedListPath = allPaths?.find(
     (path) => path[path.length - 1].id === value,
   );
-  const selectedListName = selectedListPath
-    ? listNameFromPath(selectedListPath)
-    : null;
   return (
     <ListSelectorComponent
       onSelect={onSelect}
@@ -170,7 +167,7 @@ function BookmarkListSingleSelector({
         className={cn("w-full min-w-0 justify-between", className)}
         disabled={disabled}
       >
-        <span className="truncate">{selectedListName || placeholder}</span>
+        <span className="truncate">{selectedListPath ? <CollectionIconPath path={selectedListPath} /> : placeholder}</span>
         <ChevronsUpDown className="h-4 w-4 shrink-0 opacity-50" />
       </Button>
     </ListSelectorComponent>
@@ -248,7 +245,7 @@ function BookmarkListMultiSelector({
                   className="flex min-h-7 space-x-1 rounded bg-accent px-2 dark:bg-input"
                 >
                   <div className="m-auto flex gap-2">
-                    {listName}
+                    <CollectionIconPath path={path} />
                     <button
                       type="button"
                       disabled={disabled}

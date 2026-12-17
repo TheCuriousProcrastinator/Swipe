@@ -1,5 +1,6 @@
+import { CollectionIconPath } from "@/components/dashboard/lists/CollectionIcon";
+import { CollectionMembershipPill, canEditCollectionMembership } from "./CollectionMembershipPill";
 import { useRef, useState } from "react";
-import Link from "next/link";
 import { Button } from "@/components/ui/button";
 import {
   Command,
@@ -14,7 +15,7 @@ import {
   PopoverContent,
   PopoverTrigger,
 } from "@/components/ui/popover";
-import { toast } from "@/components/ui/sonner";
+import { toast } from "sonner";
 import { useClientConfig } from "@/lib/clientConfig";
 import { useTranslation } from "@/lib/i18n/client";
 import { cn } from "@/lib/utils";
@@ -52,67 +53,63 @@ export function BookmarkListsField({ bookmarkId }: { bookmarkId: string }) {
   const onError = (e: { data?: { code?: string } | null; message: string }) => {
     // Takes back the optimistic change.
     queryClient.invalidateQueries({ queryKey: membershipKey });
-    if (e.data?.code === "BAD_REQUEST") {
-      toast({ variant: "destructive", description: e.message });
-    } else {
-      toast({
-        variant: "destructive",
-        title: t("common.something_went_wrong"),
-      });
-    }
+    toast.error(e.data?.code === "BAD_REQUEST" ? e.message : t("common.something_went_wrong"));
   };
-  // A list's next toggle waits for its last one, or a quick check then uncheck
-  // could reach the server out of order and leave the bookmark in the list.
+  // Serialize changes to the same collection and prevent stale Undo actions.
   const pendingListIds = useRef(new Set<string>());
-  const onSettled = (_res: unknown, _err: unknown, req: { listId: string }) => {
-    pendingListIds.current.delete(req.listId);
-  };
-  const { mutate: addToList } = useAddBookmarkToList({ onError, onSettled });
-  const { mutate: removeFromList } = useRemoveBookmarkFromList({
-    onError,
-    onSettled,
-  });
+  const operationVersions = useRef(new Map<string, object>());
+  const { mutateAsync: addToList } = useAddBookmarkToList({ onError });
+  const { mutateAsync: removeFromList } = useRemoveBookmarkFromList({ onError });
 
   const memberIds = new Set(data?.lists.map((list) => list.id));
 
   // Only manual lists take bookmarks by hand, and viewers can't change them.
   const editablePaths = allLists?.allPaths.filter((path) => {
     const list = path[path.length - 1];
-    return list.type === "manual" && list.userRole !== "viewer";
+    return canEditCollectionMembership(list, demoMode);
   });
 
-  const toggle = (list: ZBookmarkList) => {
-    if (pendingListIds.current.has(list.id)) {
-      return;
-    }
+  const changeMembership = async (list: ZBookmarkList, shouldBelong: boolean, offerUndo = true) => {
+    if (!canEditCollectionMembership(list, demoMode) || pendingListIds.current.has(list.id)) return;
+    const current = queryClient.getQueryData(membershipKey);
+    if (!current || current.lists.some(l => l.id === list.id) === shouldBelong) return;
     pendingListIds.current.add(list.id);
-    const isMember = memberIds.has(list.id);
-    queryClient.setQueryData(membershipKey, (old) =>
-      old
-        ? {
-            ...old,
-            lists: isMember
-              ? old.lists.filter((l) => l.id !== list.id)
-              : [...old.lists, list],
-          }
-        : old,
-    );
-    const mutate = isMember ? removeFromList : addToList;
-    mutate({ bookmarkId, listId: list.id });
+    const version = {};
+    operationVersions.current.set(list.id, version);
+    try {
+      await queryClient.cancelQueries({ queryKey: membershipKey });
+      queryClient.setQueryData(membershipKey, old => old ? {
+        ...old,
+        lists: shouldBelong ? [...old.lists.filter(l => l.id !== list.id), list] : old.lists.filter(l => l.id !== list.id),
+      } : old);
+      await (shouldBelong ? addToList : removeFromList)({ bookmarkId, listId: list.id });
+      if (!shouldBelong && offerUndo) {
+        toast.success(`Removed from ${list.name}`, {
+          action: { label: t("actions.undo"), onClick: () => {
+            if (operationVersions.current.get(list.id) === version) void changeMembership(list, true, false);
+          } },
+        });
+      } else if (!offerUndo) {
+        toast.success(`Restored to ${list.name}`);
+      }
+    } catch {
+      // The mutation's onError reports the failure and refetches membership.
+      void queryClient.invalidateQueries({ queryKey: membershipKey });
+    } finally {
+      pendingListIds.current.delete(list.id);
+    }
+  };
+
+  const toggle = (list: ZBookmarkList) => {
+    const current = queryClient.getQueryData(membershipKey);
+    if (current) void changeMembership(list, !current.lists.some(l => l.id === list.id));
   };
 
   return (
     <div className="flex flex-wrap items-center gap-1.5 max-sm:gap-y-3 [@media(pointer:coarse)]:gap-y-3">
-      {data?.lists.map((list) => (
-        <Link
-          key={list.id}
-          href={`/dashboard/lists/${list.id}`}
-          title={list.name}
-          className="relative inline-flex h-8 max-w-full items-center gap-1 rounded-full bg-accent px-3 text-sm text-foreground outline-none hover:bg-accent/70 focus-visible:ring-[3px] focus-visible:ring-ring/50 max-sm:after:absolute max-sm:after:-inset-y-1.5 max-sm:after:inset-x-0 [@media(pointer:coarse)]:after:absolute [@media(pointer:coarse)]:after:-inset-y-1.5 [@media(pointer:coarse)]:after:inset-x-0"
-        >
-          <span aria-hidden>{list.icon}</span>
-          <span className="truncate">{list.name}</span>
-        </Link>
+      {data?.lists.map(list => (
+        <CollectionMembershipPill key={list.id} list={list} demoMode={demoMode}
+          onRemove={() => void changeMembership(list, false)} />
       ))}
       <Popover open={open} onOpenChange={setOpen}>
         <PopoverTrigger asChild>
@@ -161,7 +158,7 @@ export function BookmarkListsField({ bookmarkId }: { bookmarkId: string }) {
                           <Check className="!size-3 text-primary-foreground" />
                         )}
                       </span>
-                      <span className="min-w-0 truncate">{name}</span>
+                      <CollectionIconPath path={path} />
                     </CommandItem>
                   );
                 })}

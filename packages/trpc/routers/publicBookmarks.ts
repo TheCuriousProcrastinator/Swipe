@@ -25,6 +25,7 @@ export const publicBookmarks = router({
           name: true,
           description: true,
           icon: true,
+          swipeIcon: true,
         })
         .extend({ ownerName: z.string() }),
     )
@@ -56,6 +57,7 @@ export const publicBookmarks = router({
             name: true,
             description: true,
             icon: true,
+            swipeIcon: true,
           })
           .extend({ numItems: z.number(), ownerName: z.string() }),
         bookmarks: z.array(zPublicBookmarkSchema),

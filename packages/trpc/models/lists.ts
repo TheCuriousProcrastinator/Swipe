@@ -66,6 +66,7 @@ export abstract class List {
       description: this.list.description,
       userId: this.list.userId,
       icon: this.list.icon,
+      swipeIcon: this.list.swipeIcon,
       type: this.list.type,
       query: this.list.query,
       userRole: this.list.userRole,
@@ -207,6 +208,7 @@ export abstract class List {
       name: listdb.name,
       description: listdb.description,
       icon: listdb.icon,
+      swipeIcon: listdb.swipeIcon,
       ownerName: listdb.user.name,
     };
   }
@@ -255,6 +257,7 @@ export abstract class List {
     return {
       list: {
         icon: list.icon,
+        swipeIcon: list.swipeIcon,
         name: list.name,
         description: list.description,
         ownerName: listdb.user.name,
@@ -324,6 +327,7 @@ export abstract class List {
             name: input.name,
             description: input.description,
             icon: input.icon,
+            swipeIcon: input.swipeIcon,
             userId: ctx.user.id,
             parentId: input.parentId,
             type: input.type,
@@ -718,6 +722,8 @@ export abstract class List {
             name: input.name,
             description: input.description,
             icon: input.icon,
+            swipeIcon: input.swipeIcon !== undefined ? input.swipeIcon :
+              input.icon !== undefined && input.icon !== this.list.icon ? null : undefined,
             parentId: input.parentId,
             query: input.query,
             public: input.public,

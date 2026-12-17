@@ -1,6 +1,9 @@
 "use client";
 
 import React, { useEffect } from "react";
+import Link from "next/link";
+import { useQuery } from "@tanstack/react-query";
+import { useTRPC } from "@karakeep/shared-react/trpc";
 import { ActionButton } from "@/components/ui/action-button";
 import ActionConfirmingDialog from "@/components/ui/action-confirming-dialog";
 import { Badge } from "@/components/ui/badge";
@@ -29,7 +32,7 @@ import Spinner from "@/components/ui/spinner";
 import { Toggle } from "@/components/ui/toggle";
 import useBulkTagActionsStore from "@/lib/bulkTagActions";
 import { useTranslation } from "@/lib/i18n/client";
-import { ArrowDownAZ, ChevronDown, Combine, Search, Tag } from "lucide-react";
+import { ArrowDownAZ, ChevronDown, ChevronRight, Combine, Search, Tag } from "lucide-react";
 import { parseAsStringEnum, useQueryState } from "nuqs";
 
 import type { ZGetTagResponse } from "@karakeep/shared/types/tags";
@@ -82,6 +85,12 @@ function DeleteAllUnusedTags({ numUnusedTags }: { numUnusedTags: number }) {
 
 export default function AllTagsView() {
   const { t } = useTranslation();
+  const api = useTRPC();
+  const untagged = useQuery(api.tags.untaggedCount.queryOptions(undefined, {
+    staleTime: 0,
+    refetchOnMount: "always",
+    refetchOnWindowFocus: true,
+  }));
 
   const [searchQueryRaw, setSearchQuery] = useQueryState("q", {
     defaultValue: "",
@@ -119,20 +128,6 @@ export default function AllTagsView() {
   });
 
   const {
-    data: allAiTagsRaw,
-    isFetching: isAiTagsFetching,
-    isLoading: isAiTagsLoading,
-    hasNextPage: hasNextPageAiTags,
-    fetchNextPage: fetchNextPageAiTags,
-    isFetchingNextPage: isFetchingNextPageAiTags,
-  } = usePaginatedSearchTags({
-    nameContains: searchQuery,
-    sortBy,
-    attachedBy: "ai",
-    limit: 50,
-  });
-
-  const {
     data: allEmptyTagsRaw,
     isFetching: isEmptyTagsFetching,
     isLoading: isEmptyTagsLoading,
@@ -147,23 +142,22 @@ export default function AllTagsView() {
   });
 
   const isFetching =
-    isHumanTagsFetching || isAiTagsFetching || isEmptyTagsFetching;
+    isHumanTagsFetching || isEmptyTagsFetching;
 
-  const { allHumanTags, allAiTags, allEmptyTags } = React.useMemo(() => {
+  const { allHumanTags, allEmptyTags } = React.useMemo(() => {
     return {
       allHumanTags: allHumanTagsRaw?.tags ?? [],
-      allAiTags: allAiTagsRaw?.tags ?? [],
       allEmptyTags: allEmptyTagsRaw?.tags ?? [],
     };
-  }, [allHumanTagsRaw, allAiTagsRaw, allEmptyTagsRaw]);
+  }, [allHumanTagsRaw, allEmptyTagsRaw]);
 
   useEffect(() => {
-    const allTags = [...allHumanTags, ...allAiTags, ...allEmptyTags];
+    const allTags = [...allHumanTags, ...allEmptyTags];
     setVisibleTagIds(allTags.map((tag) => tag.id) ?? []);
     return () => {
       setVisibleTagIds([]);
     };
-  }, [allHumanTags, allAiTags, allEmptyTags, setVisibleTagIds]);
+  }, [allHumanTags, allEmptyTags, setVisibleTagIds]);
 
   const sortLabels: Record<typeof sortBy, string> = {
     name: t("tags.sort_by_name"),
@@ -269,8 +263,8 @@ export default function AllTagsView() {
                 type="search"
                 value={searchQueryRaw}
                 onChange={(event) => setSearchQuery(event.target.value)}
-                placeholder={t("common.search")}
-                aria-label={t("common.search")}
+                placeholder="Search tags..."
+                aria-label="Search tags"
                 startIcon={<Search className="h-4 w-4 text-muted-foreground" />}
                 endIcon={isFetching && <Spinner className="h-4 w-4" />}
                 autoComplete="off"
@@ -310,18 +304,27 @@ export default function AllTagsView() {
           </div>
         </div>
       </div>
+      <Link href="/dashboard/tags/untagged" prefetch={false}
+        className="group flex min-h-12 items-center gap-3 rounded-xl border bg-card px-4 py-2.5 transition-colors hover:bg-muted/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
+        <Tag className="size-5 shrink-0 text-muted-foreground" aria-hidden />
+        <span className="font-medium">Untagged</span>
+        <Badge variant="secondary" className="tabular-nums" role="status" aria-label="Untagged count">
+          {untagged.isError ? "Unavailable" : untagged.data ?? "…"}
+        </Badge>
+        <span className="flex-1" />
+        <ChevronRight className="size-4 shrink-0 text-muted-foreground group-hover:text-foreground" aria-hidden />
+      </Link>
       <Card>
-        <CardHeader>
-          <CardTitle className="flex items-center gap-2">
-            <span>{t("tags.your_tags")}</span>
-            <Badge variant="secondary">
+        <CardHeader className="px-5 py-3.5">
+          <CardTitle className="flex items-center gap-2 text-base">
+            <span>{t("common.tags")}</span>
+            <Badge variant="secondary" className="tabular-nums">
               {allHumanTags.length}
               {hasNextPageHumanTags ? "+" : ""}
             </Badge>
           </CardTitle>
-          <CardDescription>{t("tags.your_tags_info")}</CardDescription>
         </CardHeader>
-        <CardContent className="flex flex-col gap-4">
+        <CardContent className="flex flex-col gap-4 px-5 pb-4 pt-0">
           {tagsToPill(
             allHumanTags,
             isBulkEditEnabled,
@@ -343,40 +346,7 @@ export default function AllTagsView() {
           )}
         </CardContent>
       </Card>
-      <Card>
-        <CardHeader>
-          <CardTitle className="flex items-center gap-2">
-            <span>{t("tags.ai_tags")}</span>
-            <Badge variant="secondary">
-              {allAiTags.length}
-              {hasNextPageAiTags ? "+" : ""}
-            </Badge>
-          </CardTitle>
-          <CardDescription>{t("tags.ai_tags_info")}</CardDescription>
-        </CardHeader>
-        <CardContent className="flex flex-col gap-4">
-          {tagsToPill(
-            allAiTags,
-            isBulkEditEnabled,
-            {
-              emptyMessage: t("tags.no_ai_tags"),
-              searchEmptyMessage: t("tags.no_tags_match_your_search"),
-            },
-            isAiTagsLoading,
-          )}
-          {hasNextPageAiTags && (
-            <ActionButton
-              variant="secondary"
-              onClick={() => fetchNextPageAiTags()}
-              loading={isFetchingNextPageAiTags}
-              ignoreDemoMode
-            >
-              {t("actions.load_more")}
-            </ActionButton>
-          )}
-        </CardContent>
-      </Card>
-      <Card>
+      {(allEmptyTags.length > 0 || isEmptyTagsLoading) && <Card>
         <CardHeader>
           <CardTitle className="flex items-center gap-2">
             <span>{t("tags.unused_tags")}</span>
@@ -411,7 +381,7 @@ export default function AllTagsView() {
             <DeleteAllUnusedTags numUnusedTags={allEmptyTags.length} />
           )}
         </CardContent>
-      </Card>
+      </Card>}
     </div>
   );
 }

@@ -1,5 +1,6 @@
 "use client";
 
+import { CollectionIcon, type CollectionIconData } from "@/components/dashboard/lists/CollectionIcon";
 import { useEffect, useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
@@ -27,10 +28,10 @@ import { ListOptions } from "./ListOptions";
 
 function CoverImage({
   cover,
-  icon,
+  list,
 }: {
   cover: CoverCandidate | null;
-  icon: string;
+  list: CollectionIconData;
 }) {
   const [failed, setFailed] = useState(false);
 
@@ -47,7 +48,7 @@ function CoverImage({
         />
       ) : (
         <div className="flex h-full items-center justify-center text-5xl">
-          {icon}
+          <CollectionIcon list={list} />
         </div>
       )}
     </div>
@@ -124,7 +125,7 @@ function CollectionTile({
         <CoverImage
           key={cover?.url ?? "empty"}
           cover={cover}
-          icon={list.icon}
+          list={list}
         />
         <div className="px-1 pb-2 pt-3">
           <h3 className="truncate font-medium">{list.name}</h3>
@@ -193,7 +194,7 @@ function CollectionTile({
                 onClick={() => choose(item.id)}
                 className="rounded-xl text-left focus-visible:ring-2 focus-visible:ring-ring aria-pressed:ring-2 aria-pressed:ring-foreground"
               >
-                <CoverImage cover={item} icon={list.icon} />
+                <CoverImage cover={item} list={list} />
               </button>
             ))}
           </div>

@@ -1,5 +1,6 @@
 "use client";
 
+import { CollectionIcon } from "@/components/dashboard/lists/CollectionIcon";
 import { useMemo } from "react";
 import { useRouter } from "next/navigation";
 import { Button } from "@/components/ui/button";
@@ -66,7 +67,7 @@ export default function ListHeader({
     <div className="flex min-h-10 flex-wrap items-center justify-between gap-x-4 gap-y-2">
       <div className="flex min-w-0 flex-1 basis-48 items-center gap-3">
         <span className="flex size-10 shrink-0 items-center justify-center rounded-lg bg-muted text-3xl">
-          {list.icon}
+          <CollectionIcon list={list} />
         </span>
         <div className="min-w-0 flex-1">
           <h1 className="break-words text-2xl font-semibold leading-tight tracking-tight">

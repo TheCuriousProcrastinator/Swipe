@@ -304,6 +304,7 @@ export class ListInvitation {
             id: true,
             name: true,
             icon: true,
+            swipeIcon: true,
             description: true,
             rssToken: false,
           },
@@ -329,6 +330,7 @@ export class ListInvitation {
         id: inv.list.id,
         name: inv.list.name,
         icon: inv.list.icon,
+        swipeIcon: inv.list.swipeIcon,
         description: inv.list.description,
         owner: inv.list.user
           ? {

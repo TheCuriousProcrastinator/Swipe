@@ -649,6 +649,7 @@ export const bookmarkLists = sqliteTable(
     name: text("name").notNull(),
     description: text("description"),
     icon: text("icon").notNull(),
+    swipeIcon: text("swipeIcon"),
     createdAt: createdAtField(),
     userId: text("userId")
       .notNull()

@@ -398,6 +398,7 @@ export const listsAppRouter = router({
             id: z.string(),
             name: z.string(),
             icon: z.string(),
+            swipeIcon: z.string().nullish(),
             description: z.string().nullable(),
             owner: z
               .object({

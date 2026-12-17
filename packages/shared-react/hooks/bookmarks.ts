@@ -37,6 +37,7 @@ export function useCreateBookmark(
     api.bookmarks.createBookmark.mutationOptions({
       ...opts,
       onSuccess: (res, req, meta, context) => {
+        queryClient.invalidateQueries(api.tags.untaggedCount.pathFilter());
         queryClient.invalidateQueries(api.bookmarks.getBookmarks.pathFilter());
         queryClient.invalidateQueries(
           api.bookmarks.searchBookmarks.pathFilter(),
@@ -60,6 +61,7 @@ export function useCreateBookmarkWithPostHook(
     api.bookmarks.createBookmark.mutationOptions({
       ...opts,
       onSuccess: async (res, req, meta, context) => {
+        queryClient.invalidateQueries(api.tags.untaggedCount.pathFilter());
         queryClient.invalidateQueries(api.bookmarks.getBookmarks.pathFilter());
         queryClient.invalidateQueries(
           api.bookmarks.searchBookmarks.pathFilter(),
@@ -93,6 +95,7 @@ export function useDeleteBookmark(
         queryClient.removeQueries(
           api.bookmarks.getBookmark.queryFilter({ bookmarkId: req.bookmarkId }),
         );
+        scheduleInvalidateQueries(queryClient, api.tags.untaggedCount.pathFilter());
         scheduleInvalidateQueries(queryClient, api.lists.stats.pathFilter());
         return opts?.onSuccess?.(res, req, meta, context);
       },
@@ -122,6 +125,7 @@ export function useUpdateBookmark(
         queryClient.invalidateQueries(
           api.bookmarks.getBookmark.queryFilter({ bookmarkId: req.bookmarkId }),
         );
+        scheduleInvalidateQueries(queryClient, api.tags.untaggedCount.pathFilter());
         scheduleInvalidateQueries(queryClient, api.lists.stats.pathFilter());
         return opts?.onSuccess?.(res, req, meta, context);
       },
@@ -140,6 +144,7 @@ export function useSummarizeBookmark(
     api.bookmarks.summarizeBookmark.mutationOptions({
       ...opts,
       onSuccess: (res, req, meta, context) => {
+        queryClient.invalidateQueries(api.tags.untaggedCount.pathFilter());
         queryClient.invalidateQueries(api.bookmarks.getBookmarks.pathFilter());
         queryClient.invalidateQueries(
           api.bookmarks.searchBookmarks.pathFilter(),
@@ -217,7 +222,10 @@ export function useUpdateBookmarkTags(
             api.bookmarks.getBookmarks.infiniteQueryFilter({ tagId: id }),
           );
         });
+        scheduleInvalidateQueries(queryClient, api.bookmarks.getBookmarks.infiniteQueryFilter({ untagged: true }));
+        scheduleInvalidateQueries(queryClient, api.bookmarks.getBookmarks.queryFilter({ untagged: true }));
         scheduleInvalidateQueries(queryClient, api.tags.list.pathFilter());
+        scheduleInvalidateQueries(queryClient, api.tags.untaggedCount.pathFilter());
         scheduleInvalidateQueries(queryClient, api.lists.stats.pathFilter());
         return opts?.onSuccess?.(res, req, meta, context);
       },
