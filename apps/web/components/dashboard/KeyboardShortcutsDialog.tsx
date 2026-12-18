@@ -110,6 +110,10 @@ export default function KeyboardShortcutsDialog({
       title: t("keyboard_shortcuts.sections.actions"),
       shortcuts: [
         {
+          keys: ["t"],
+          description: t("actions.edit_tags"),
+        },
+        {
           keys: ["f"],
           description: t("keyboard_shortcuts.toggle_favorite"),
         },

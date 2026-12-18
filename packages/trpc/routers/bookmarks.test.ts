@@ -85,6 +85,27 @@ describe("Bookmark Routes", () => {
     await expect(owner.bookmarks.getBookmarks({ untagged: true, tagId: manual.id })).rejects.toThrow(/Untagged cannot/);
     expect(await other.tags.untaggedCount()).toBe(1);
   });
+  test<CustomTestContext>("quick tag creation and targeted undo preserve existing manual and historical tags", async ({apiCallers,db}) => {
+    const [owner, other] = apiCallers;
+    const a = await owner.bookmarks.createBookmark({type:BookmarkTypes.TEXT,text:"Quick tag first"});
+    const b = await owner.bookmarks.createBookmark({type:BookmarkTypes.TEXT,text:"Quick tag second"});
+    const legacy = await owner.tags.create({name:"Historical"});
+    const existing = await owner.tags.create({name:"Existing"});
+    await db.insert(tagsOnBookmarks).values({bookmarkId:a.id,tagId:legacy.id,attachedBy:"ai"});
+    await owner.bookmarks.updateTags({bookmarkId:b.id,attach:[{tagId:existing.id}],detach:[]});
+    const applied = await owner.bookmarks.updateTags({bookmarkId:a.id,attach:[{tagName:"New quick tag",attachedBy:"human"}],detach:[]});
+    expect(applied.attached).toHaveLength(1);
+    const id=applied.attached[0];
+    await owner.bookmarks.updateTags({bookmarkId:b.id,attach:[{tagId:id,attachedBy:"human"}],detach:[]});
+    expect((await owner.bookmarks.getBookmark({bookmarkId:a.id})).tags).toEqual(expect.arrayContaining([
+      expect.objectContaining({id:legacy.id,attachedBy:"ai"}), expect.objectContaining({id,attachedBy:"human"})
+    ]));
+    await owner.bookmarks.updateTags({bookmarkId:a.id,attach:[],detach:[{tagId:id}]});
+    expect((await owner.bookmarks.getBookmark({bookmarkId:a.id})).tags).toEqual([expect.objectContaining({id:legacy.id,attachedBy:"ai"})]);
+    expect((await owner.bookmarks.getBookmark({bookmarkId:b.id})).tags).toEqual(expect.arrayContaining([expect.objectContaining({id}),expect.objectContaining({id:existing.id})]));
+    await expect(other.bookmarks.updateTags({bookmarkId:b.id,attach:[],detach:[{tagId:id}]})).rejects.toThrow();
+  });
+
   async function createTestTag(api: APICallerType, tagName: string) {
     const result = await api.tags.create({ name: tagName });
     return result.id;

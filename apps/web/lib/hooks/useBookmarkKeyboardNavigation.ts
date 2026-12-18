@@ -17,6 +17,7 @@ import { useTranslation } from "../i18n/client";
 const SEQUENCE_TIMEOUT_MS = 1000;
 
 interface UseBookmarkKeyboardNavigationOptions {
+  externalDialogOpen?: boolean;
   bookmarks: ZBookmark[];
   columns: number;
   hasNextPage: boolean;
@@ -601,6 +602,7 @@ export function useBookmarkKeyboardNavigation({
   hasNextPage,
   isFetchingNextPage,
   fetchNextPage,
+  externalDialogOpen = false,
 }: UseBookmarkKeyboardNavigationOptions) {
   const { t } = useTranslation();
   const shortcutsDialogOpen = useKeyboardNavigationStore(
@@ -610,7 +612,7 @@ export function useBookmarkKeyboardNavigation({
     (state) => state.newItemDialogOpen,
   );
   const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
-  const disabled = shortcutsDialogOpen || newItemDialogOpen || deleteDialogOpen;
+  const disabled = shortcutsDialogOpen || newItemDialogOpen || deleteDialogOpen || externalDialogOpen;
   const hasBookmarks = bookmarks.length > 0;
   const canMutateBookmark = useBookmarkOwnership();
   const bulkActionsStore = useBulkActionsStore();

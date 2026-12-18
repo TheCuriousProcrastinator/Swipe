@@ -7,12 +7,10 @@ import {
 } from "@/components/ui/dialog";
 import { useMediaQuery } from "@/lib/hooks/useMediaQuery";
 import { useTranslation } from "@/lib/i18n/client";
-import { useQuery } from "@tanstack/react-query";
 
 import type { ZBookmark } from "@karakeep/shared/types/bookmarks";
-import { useTRPC } from "@karakeep/shared-react/trpc";
 
-import { BookmarkTagsEditor } from "./BookmarkTagsEditor";
+import QuickTagPicker from "./QuickTagPicker";
 
 /**
  * Straight to adding a tag, rather than to the first chip's remove button. A touch
@@ -41,23 +39,17 @@ export default function TagModal({
   open: boolean;
   setOpen: (open: boolean) => void;
 }) {
-  const api = useTRPC();
   const { t } = useTranslation();
   const focusTagInput = useFocusTagInputOnOpen();
-  // The grid's copy can be behind the card's, which keeps itself up to date
-  const { data: bookmark } = useQuery(
-    api.bookmarks.getBookmark.queryOptions(
-      { bookmarkId: initialData.id },
-      { initialData },
-    ),
-  );
+  const busy = useRef(false);
+  const [saving,setSaving] = useState(false);
   return (
-    <Dialog open={open} onOpenChange={setOpen}>
-      <DialogContent className="sm:max-w-md" {...focusTagInput}>
+    <Dialog open={open} onOpenChange={next=>{if(!busy.current)setOpen(next);}}>
+      <DialogContent className="sm:max-w-sm" hideCloseBtn={saving} {...focusTagInput}>
         <DialogHeader>
           <DialogTitle>{t("actions.edit_tags")}</DialogTitle>
         </DialogHeader>
-        <BookmarkTagsEditor bookmark={bookmark} variant="inline" />
+        {open && <QuickTagPicker bookmarkIds={[initialData.id]} onBusyChange={next=>{busy.current=next;setSaving(next);}}/>}
       </DialogContent>
     </Dialog>
   );

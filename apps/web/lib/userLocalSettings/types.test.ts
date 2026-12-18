@@ -11,6 +11,7 @@ describe("Swipe gallery defaults", () => {
       bookmarkGridLayout: "masonry",
       gridColumns: 5,
       showNewItemCard: false,
+      showTags: false,
     });
   });
 
@@ -19,11 +20,13 @@ describe("Swipe gallery defaults", () => {
       parseUserLocalSettings(JSON.stringify({
         gridColumns: 3,
         showNewItemCard: true,
+        showTags: true,
         bookmarkGridLayout: "list",
       })),
     ).toMatchObject({
       gridColumns: 3,
       showNewItemCard: true,
+      showTags: true,
       bookmarkGridLayout: "list",
     });
   });

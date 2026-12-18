@@ -54,6 +54,7 @@ import {
 } from "./icons";
 import { NotePreview } from "./NotePreview";
 import TagList from "./TagList";
+import QuickTagButton from "./QuickTagButton";
 import { useArchiveBookmarkWithUndo } from "./useArchiveBookmarkWithUndo";
 
 interface Props {
@@ -346,7 +347,7 @@ const TOOLBAR_TILE_CLASS = "border bg-background/90 shadow-sm backdrop-blur-sm";
 // The tile comes in with the buttons on it. Without them it's only the star, which
 // a tile would make much more of than it is.
 const TOOLBAR_TILE_ON_CARD_HOVER_CLASS =
-  "border border-transparent [@media(pointer:fine)]:sm:group-focus-within:border-border [@media(pointer:fine)]:sm:group-focus-within:bg-background/90 [@media(pointer:fine)]:sm:group-focus-within:shadow-sm [@media(pointer:fine)]:sm:group-focus-within:backdrop-blur-sm [@media(pointer:fine)]:sm:group-hover:border-border [@media(pointer:fine)]:sm:group-hover:bg-background/90 [@media(pointer:fine)]:sm:group-hover:shadow-sm [@media(pointer:fine)]:sm:group-hover:backdrop-blur-sm";
+  "border border-transparent group-has-[[data-swipe-quick-tag-trigger][data-state=open]]:border-border group-has-[[data-swipe-quick-tag-trigger][data-state=open]]:bg-background/90 group-has-[[data-swipe-quick-tag-trigger][data-state=open]]:shadow-sm [@media(pointer:fine)]:sm:group-focus-within:border-border [@media(pointer:fine)]:sm:group-focus-within:bg-background/90 [@media(pointer:fine)]:sm:group-focus-within:shadow-sm [@media(pointer:fine)]:sm:group-focus-within:backdrop-blur-sm [@media(pointer:fine)]:sm:group-hover:border-border [@media(pointer:fine)]:sm:group-hover:bg-background/90 [@media(pointer:fine)]:sm:group-hover:shadow-sm [@media(pointer:fine)]:sm:group-hover:backdrop-blur-sm";
 
 // Enough to keep the star apart from a light image, without a tile behind it
 const STAR_SHADOW_CLASS =
@@ -356,11 +357,11 @@ const STAR_SHADOW_CLASS =
 // and touch screens get these from the card's menu, and there's nothing to drag
 // a card to on a phone.
 const SHOW_ON_CARD_HOVER =
-  "[@media(pointer:fine)]:sm:group-focus-within:inline-flex [@media(pointer:fine)]:sm:group-hover:inline-flex";
+  "group-has-[[data-swipe-quick-tag-trigger][data-state=open]]:inline-flex [@media(pointer:fine)]:sm:group-focus-within:inline-flex [@media(pointer:fine)]:sm:group-hover:inline-flex";
 
 // For toolbars in a row of their own: holds on to its space, so nothing shifts
 const FADE_IN_ON_CARD_HOVER =
-  "hidden opacity-0 transition-opacity duration-200 group-focus-within:opacity-100 group-hover:opacity-100 [@media(pointer:fine)]:sm:inline-flex";
+  "group-has-[[data-swipe-quick-tag-trigger][data-state=open]]:opacity-100 hidden opacity-0 transition-opacity duration-200 group-focus-within:opacity-100 group-hover:opacity-100 [@media(pointer:fine)]:sm:inline-flex";
 
 /**
  * Dragging, selecting and archiving. Their buttons stay out of the tab order, as
@@ -407,6 +408,7 @@ function CardHoverActions({
           <Square className="size-4" />
         </ButtonWithTooltip>
       )}
+      {isOwner && !demoMode && <QuickTagButton bookmark={bookmark} className={className} />}
       {isOwner && !demoMode && (
         <ButtonWithTooltip
           tooltip={archiveLabel}
@@ -432,7 +434,7 @@ function CardHoverActions({
 /**
  * A compact row's room for the above, between its title and its metadata. It's
  * there whether they're showing or not, so nothing moves or gets covered, and to
- * the eye it's just the space that's after a title anyway. Sized for three
+ * the eye it's just the space that's after a title anyway. Sized for four
  * 32px buttons, and only for pointers that can hover.
  */
 function CompactRowActions({ bookmark }: { bookmark: ZBookmark }) {
@@ -442,7 +444,7 @@ function CompactRowActions({ bookmark }: { bookmark: ZBookmark }) {
   return (
     <div
       className={cn(
-        "relative z-[60] hidden w-24 shrink-0 items-center justify-end opacity-0 transition-opacity duration-200 group-focus-within:opacity-100 group-hover:opacity-100 [@media(pointer:fine)]:sm:flex",
+        "relative z-[60] hidden w-32 shrink-0 items-center justify-end opacity-0 transition-opacity duration-200 group-has-[[data-swipe-quick-tag-trigger][data-state=open]]:opacity-100 group-focus-within:opacity-100 group-hover:opacity-100 [@media(pointer:fine)]:sm:flex",
         isBulkEditEnabled && "invisible",
       )}
     >
@@ -569,6 +571,7 @@ function ListView({
         className,
       )}
       data-bookmark-index={bookmarkIndex}
+      data-swipe-quick-tags="enabled"
     >
       <BulkEditSelectionOverlay bookmark={bookmark} />
       <OwnerIndicator bookmark={bookmark} className="left-3 top-3" />
@@ -706,6 +709,7 @@ function GridView({
         isFixedHeight && "h-[calc(var(--banner-h)+8.25rem)] max-sm:h-auto",
       )}
       data-bookmark-index={bookmarkIndex}
+      data-swipe-quick-tags="enabled"
     >
       <BulkEditSelectionOverlay bookmark={bookmark} />
       <OwnerIndicator bookmark={bookmark} className="left-2 top-2" />
@@ -842,6 +846,7 @@ function CompactView({
         className,
       )}
       data-bookmark-index={bookmarkIndex}
+      data-swipe-quick-tags="enabled"
     >
       <BulkEditSelectionOverlay bookmark={bookmark} />
       <OwnerIndicator bookmark={bookmark} />

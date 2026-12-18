@@ -24,6 +24,10 @@ import type { ZBookmark } from "@karakeep/shared/types/bookmarks";
 import { useBookmarkListContext } from "@karakeep/shared-react/hooks/bookmark-list-context";
 
 import BookmarkCard from "./BookmarkCard";
+import BulkTagModal from "./BulkTagModal";
+import { useSession } from "@/lib/auth/client";
+import { useClientConfig } from "@/lib/clientConfig";
+import { useHotkeys } from "react-hotkeys-hook";
 import EditorCard from "./EditorCard";
 import UnknownCard from "./UnknownCard";
 
@@ -152,6 +156,9 @@ export default function BookmarksGrid({
   fetchNextPage?: () => void;
 }) {
   const { t } = useTranslation();
+  const { data: session } = useSession();
+  const demoMode = !!useClientConfig().demoMode;
+  const [quickTagIds,setQuickTagIds] = useState<string[]>([]);
   const layout = useBookmarkLayout();
   const gridColumns = useGridColumns();
   const activeGridColumns = useActiveGridColumns(gridColumns);
@@ -174,6 +181,8 @@ export default function BookmarksGrid({
   const navColumns = isListLayout ? 1 : activeGridColumns;
 
   const {
+    focusedBookmark,
+    isNavigating,
     helpDialogOpen,
     setHelpDialogOpen,
     deleteDialogOpen,
@@ -185,10 +194,25 @@ export default function BookmarksGrid({
   } = useBookmarkKeyboardNavigation({
     bookmarks,
     columns: navColumns,
+    externalDialogOpen: quickTagIds.length > 0,
     hasNextPage,
     isFetchingNextPage,
     fetchNextPage,
   });
+
+  useHotkeys("t", event => {
+    if (event.defaultPrevented || document.querySelector('[role="dialog"],[role="menu"],[data-swipe-quick-tag-picker]')) return;
+    const store = useBulkActionsStore.getState();
+    const domIndex = document.activeElement?.closest("[data-bookmark-index]")?.getAttribute("data-bookmark-index");
+    const focused = isNavigating ? focusedBookmark : domIndex != null ? bookmarks[Number(domIndex)] : null;
+    const targets = store.isBulkEditEnabled ? store.getSelectedBookmarks() : focused ? [focused] : [];
+    const owned = targets.filter(b => b.userId === session?.user?.id);
+    if (owned.length && owned.length === targets.length) {
+      event.preventDefault();
+      setQuickTagIds(owned.map(b=>b.id));
+    }
+  }, {enabled: !demoMode && !helpDialogOpen && !deleteDialogOpen && !quickTagIds.length},
+  [bookmarks, focusedBookmark, isNavigating, session?.user?.id, demoMode, helpDialogOpen, deleteDialogOpen, quickTagIds.length]);
 
   useEffect(() => {
     setVisibleBookmarks(bookmarks);
@@ -278,6 +302,7 @@ export default function BookmarksGrid({
         setOpen={setHelpDialogOpen}
       />
 
+      {quickTagIds.length > 0 && <BulkTagModal bookmarkIds={quickTagIds} open setOpen={open=>{if(!open)setQuickTagIds([]);}}/>}
       <ActionConfirmingDialog
         open={deleteDialogOpen}
         setOpen={setDeleteDialogOpen}

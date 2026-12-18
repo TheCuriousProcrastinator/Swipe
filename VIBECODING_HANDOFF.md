@@ -164,3 +164,18 @@
 ## Development rules
 - Fetch origin and swipe, verify branch/HEAD/status; local checkout authoritative for uncommitted work. Stop for unrelated changes; no automatic reset/stash/merge. GitHub read-only until exact local build/test gate and authorization. Commit exact tested sources from Ninja, not reconstructed API edits; use Git bundle to Alex if Ninja cannot authenticate. Push only swipe/cosmos; verify remote HEAD and clean checkout. Documentation-only handoff updates do not reopen build gate.
 - Normal validation local, using existing test/build commands. Use --target swipe_semantic for current ARM64 live build, keep backup/SSD guards, prove offline runtime and exact changed-file correspondence, verify production health; leave app running. No automatic CI on push, PR or tags. Repository Actions previously disabled; prior commit had zero push runs. Current setting not independently reverified. Never enable or trigger Actions; manual workflow_dispatch only by explicit request. Use [skip ci] as extra protection. Do not publish releases/tags without explicit authorization.
+
+## 2026-12-18 - r30quicktags7fix1
+
+- Branch: swipe/cosmos
+- Base: ce6a2c4bde371ff1ee1a7a57ae46f8ea9b0b038d
+- Active deployment: r30quicktags7fix1
+- Added manual quick tagging, autocomplete, recent tags,
+  bulk tagging, keyboard navigation and Undo.
+- Refined toolbar alignment, popover animation,
+  optimistic updates and natural sizing.
+- Local automated validation and deployment passed,
+  as confirmed by Alex.
+- Final manual visual verification not recorded.
+- Next: monitor tagging UX and address confirmed issues.
+- No automatic GitHub Actions requested.
