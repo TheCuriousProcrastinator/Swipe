@@ -345,6 +345,7 @@ async function inferTags(
     );
   } else if (bookmark.asset) {
     switch (bookmark.asset.assetType) {
+      case "video":
       case "font":
         return null;
       case "image":

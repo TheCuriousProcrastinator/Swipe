@@ -1,3 +1,4 @@
+import { replaceVideoCover, videoCoverInput } from "../lib/videoCover";
 import { z } from "zod";
 
 import {
@@ -12,6 +13,7 @@ import { ensureBookmarkOwnership } from "./bookmarks";
 const assetsProcedure = createScopedAuthedProcedure("assets");
 
 export const assetsAppRouter = router({
+  setVideoCover: assetsProcedure.input(videoCoverInput).use(ensureBookmarkOwnership).mutation(async ({ctx,input}) => replaceVideoCover(ctx,input)),
   list: assetsProcedure
     .input(
       z.object({

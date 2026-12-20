@@ -65,7 +65,8 @@ export default function BatchCapturePanel({
     (item) => item.status === "failed" || item.status === "uncertain",
   ).length;
 
-  const processed = saved + failed;
+  const totalBytes = batch.items.reduce((sum, item) => sum + item.file.size, 0);
+  const uploadedBytes = batch.items.reduce((sum, item) => sum + item.file.size * (item.upload || item.status === "saved" ? 1 : batch.progress[item.id] ?? 0), 0);
   const complete = total > 0 && saved === total;
 
   return (
@@ -73,7 +74,7 @@ export default function BatchCapturePanel({
       <input
         ref={inputRef}
         type="file"
-        accept={`image/*,application/pdf,${FONT_ACCEPT}`}
+        accept={`image/*,application/pdf,video/mp4,video/quicktime,.mp4,.mov,${FONT_ACCEPT}`}
         multiple
         hidden
         disabled={disabled || batch.started}
@@ -99,7 +100,7 @@ export default function BatchCapturePanel({
           <span className="font-medium text-foreground">
             Drop files or click to browse
           </span>
-          <span>Up to {MAX_BATCH_FILES} images, PDFs or fonts per batch</span>
+          <span>Up to {MAX_BATCH_FILES} images, PDFs, fonts or videos per batch</span>
         </button>
       )}
 
@@ -152,13 +153,20 @@ export default function BatchCapturePanel({
                 {item.status !== "queued" && (
                   <p className="text-xs font-medium">
                     {item.status === "saved" ? "Saved" :
+                      batch.cancelledIds.includes(item.id) ? "Cancelled" :
                       item.status === "saving" ? "Saving..." :
                       item.status === "uncertain" ? "Check required" :
                       "Failed"}
                   </p>
                 )}
 
-                {item.error && (
+                {batch.started && item.status !== "saved" && (
+                  <progress aria-label={`Upload ${item.file.name}`} className="h-1 w-full accent-foreground" max={1} value={item.upload ? 1 : batch.progress[item.id] ?? 0} />
+                )}
+                {batch.saving && !batch.cancelledIds.includes(item.id) && (item.status === "queued" || (item.status === "saving" && !item.upload)) && (
+                  <Button type="button" variant="outline" size="sm" onClick={() => batch.cancel(item.id)}>Cancel</Button>
+                )}
+                {item.error && !batch.cancelledIds.includes(item.id) && (
                   <p className="break-words text-xs text-destructive">
                     {item.error}
                   </p>
@@ -209,12 +217,13 @@ export default function BatchCapturePanel({
               <progress
                 aria-label="Batch upload progress"
                 className="h-2 w-full accent-foreground"
-                max={total}
-                value={processed}
+                max={Math.max(1, totalBytes)}
+                value={uploadedBytes}
               />
             </div>
           )}
 
+          {batch.saving && <Button type="button" variant="outline" className="w-full" onClick={batch.cancelAll}>Cancel remaining uploads</Button>}
           <Button
             type="button"
             disabled={disabled || batch.saving}

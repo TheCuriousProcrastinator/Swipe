@@ -123,7 +123,7 @@ export async function runIndex(
       : {}),
     ...(bookmark.asset
       ? {
-          content: imageSearchContent(bookmark.asset.content, ai?.result),
+          content: bookmark.asset.assetType === "video" ? bookmark.asset.fileName : imageSearchContent(bookmark.asset.content, ai?.result),
           metadata: bookmark.asset.metadata,
         }
       : {}),

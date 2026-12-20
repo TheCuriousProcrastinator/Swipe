@@ -2,7 +2,7 @@ import { parseSearchQuery } from "@karakeep/shared/searchQueryParser";
 import { zBookmarkSourceSchema } from "@karakeep/shared/types/bookmarks";
 import { tokenize } from "../lists/smartListBuilderQuery";
 
-export type ContentFilter = "all" | "media" | "link" | "text" | "font";
+export type ContentFilter = "all" | "media" | "link" | "text" | "font" | "video";
 export type StatusGroup = "tags" | "collections" | "notes" | "favorites" | "archive" | "links";
 export type StatusValue = "any" | "yes" | "no";
 const STATUS_FLAGS = {
@@ -25,7 +25,7 @@ export const DATE_PRESETS = [
   { value: "<1y", label: "Last year" },
 ] as const;
 const GROUPS = Object.keys(STATUS_FLAGS) as StatusGroup[];
-const TYPES = ["media", "link", "text", "font"] as const;
+const TYPES = ["media", "link", "text", "font", "video"] as const;
 const flagGroup = (flag: string) => GROUPS.find(g => STATUS_FLAGS[g] === flag.replace(/^[-!]/, ""));
 const namedGroup = (g: StatusGroup) => g === "tags" ? "tag" : g === "collections" ? "collection" : null;
 const validDate = (value: string) => /^\d{4}-\d{2}-\d{2}$/.test(value) && Number.isFinite(Date.parse(value)) && new Date(value).toISOString().slice(0,10) === value;
@@ -94,7 +94,7 @@ export function readVisualSearch(query: string): VisualSearchState | null {
     } else if (matcher?.type === "url" && !matcher.inverse) {
       if (state.url && state.url!==matcher.url) return null;
       state.url=matcher.url; filter={kind:"url",value:matcher.url};
-    } else if (/^[-!]is:(media|link|text|font)$/.test(raw) || (matcher?.type === "source" && matcher.inverse) || (matcher?.type === "url" && matcher.inverse)) return null;
+    } else if (/^[-!]is:(media|link|text|font|video)$/.test(raw) || (matcher?.type === "source" && matcher.inverse) || (matcher?.type === "url" && matcher.inverse)) return null;
     state.terms.push({raw,filter});
   }
   if (state.date.after && state.date.before && state.date.after>state.date.before) return null;

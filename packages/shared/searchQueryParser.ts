@@ -175,6 +175,8 @@ MATCHER.setPattern(
                 inverse: !!minus,
               },
             };
+          case "video":
+            return {text:"",matcher:{type:"video",inverse:!!minus}};
           case "font":
             return {text:"",matcher:{type:"font",inverse:!!minus}};
           case "broken":

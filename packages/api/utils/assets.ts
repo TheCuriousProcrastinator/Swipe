@@ -45,9 +45,14 @@ export async function serveAsset(c: Context, assetId: string, userId: string) {
 
   const range = c.req.header("Range");
   if (range) {
-    const parts = range.replace(/bytes=/, "").split("-");
-    const start = parseInt(parts[0], 10);
-    const end = parts[1] ? parseInt(parts[1], 10) : size - 1;
+    const match = /^bytes=(\d*)-(\d*)$/.exec(range);
+    const suffix = match?.[1] === "";
+    const start = suffix ? Math.max(0, size - Number(match?.[2])) : Number(match?.[1]);
+    const end = suffix || !match?.[2] ? size - 1 : Math.min(size - 1, Number(match[2]));
+    if (!match || (!match[1] && !match[2]) || !Number.isSafeInteger(start) || !Number.isSafeInteger(end) || start < 0 || start > end || start >= size) {
+      c.header("Content-Range", `bytes */${size}`);
+      return c.body(null, 416);
+    }
 
     const fStream = await createAssetReadStream({
       userId,

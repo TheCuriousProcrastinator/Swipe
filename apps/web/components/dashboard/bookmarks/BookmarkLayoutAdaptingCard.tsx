@@ -666,9 +666,11 @@ function GridView({
     bookmark.content.type === BookmarkTypes.ASSET &&
     bookmark.content.assetType === "image";
 
+  const naturalMedia = naturalImage || (layout === "masonry" && ((bookmark.content.type === BookmarkTypes.ASSET && bookmark.content.assetType === "video") || (bookmark.content.type === BookmarkTypes.LINK && !!bookmark.content.videoAssetId)));
+
   const img = image(
     layout,
-    naturalImage
+    naturalMedia
       ? "block h-auto w-full rounded-t-lg"
       : cn("size-full rounded-t-lg", imgFitClass),
   );
@@ -719,8 +721,8 @@ function GridView({
         <div
           className={cn(
             "w-full overflow-hidden",
-            naturalImage && "relative",
-            naturalImage
+            naturalMedia && "relative",
+            naturalMedia
               ? "shrink-0"
               : imageFillsCard
                 ? "min-h-20 flex-1"
@@ -730,7 +732,7 @@ function GridView({
                       ? "h-14"
                       : "h-[var(--banner-h)]",
                   ),
-            !naturalImage && phoneImageClass,
+            !naturalMedia && phoneImageClass,
           )}
         >
           {img}

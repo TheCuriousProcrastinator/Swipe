@@ -6,9 +6,10 @@ import Link from "next/link";
 import { useTranslation } from "@/lib/i18n/client";
 import { useBookmarkDisplaySettings } from "@/lib/userLocalSettings/bookmarksLayout";
 import { cn } from "@/lib/utils";
-import { FileText } from "lucide-react";
+import { FileText, Play } from "lucide-react";
 
 import type { ZBookmarkTypeAsset } from "@karakeep/shared/types/bookmarks";
+import { formatVideoDuration } from "@karakeep/shared/swipe/videoMetadata";
 import { getAssetUrl } from "@karakeep/shared/utils/assetUtils";
 import {
   getBookmarkDisplayTitle,
@@ -36,6 +37,14 @@ function AssetImage({
     null,
   );
   switch (bookmarkedAsset.assetType) {
+    case "video": {
+      const poster = bookmark.assets.find(a => a.assetType === "assetScreenshot")?.id;
+      return <Link href={`/dashboard/preview/${bookmark.id}`} className={naturalAspect ? "relative block" : "absolute inset-0"} aria-label="Play video">
+        {poster ? <CardImage alt="Video thumbnail" src={getAssetUrl(poster)} className={className} naturalAspect={naturalAspect} /> : <div className="aspect-video bg-muted" />}
+        <span className="pointer-events-none absolute inset-0 flex items-center justify-center"><Play className="size-10 rounded-full bg-black/60 p-2 text-white" /></span>
+        {naturalAspect && bookmarkedAsset.videoDuration != null && <span className="pointer-events-none absolute bottom-2 right-2 rounded bg-black/70 px-1.5 py-0.5 text-xs tabular-nums text-white">{formatVideoDuration(bookmarkedAsset.videoDuration)}</span>}
+      </Link>;
+    }
     case "font":
       return <Link href={`/dashboard/preview/${bookmark.id}`} tabIndex={-1} aria-hidden className="absolute inset-0"><FontSpecimen assetId={bookmarkedAsset.assetId} className={className} /></Link>;
     case "image": {
@@ -131,7 +140,7 @@ export default function AssetCard({
       image={(layout, className) => {
         const naturalAspect =
           layout === "masonry" &&
-          bookmarkedAsset.content.assetType === "image";
+          (bookmarkedAsset.content.assetType === "image" || bookmarkedAsset.content.assetType === "video");
 
         return (
           <div

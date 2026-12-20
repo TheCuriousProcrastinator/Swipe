@@ -179,3 +179,22 @@
 - Final manual visual verification not recorded.
 - Next: monitor tagging UX and address confirmed issues.
 - No automatic GitHub Actions requested.
+
+## 2026-12-20 - r32videocover1fix3
+
+- Branch: swipe/cosmos.
+- Active deployment: r32videocover1fix3.
+- Native MP4/MOV uploads, video metadata, portrait masonry,
+  playback, video filtering and batch upload progress.
+- Direct Caddy HTTPS endpoint: https://swipe-direct.z11017245.uk.
+- Production upload limit: 250 MiB.
+- Custom video thumbnails: current frame, uploaded image,
+  reset to automatic.
+- Fixed incorrect selected-frame extraction using browser
+  Canvas capture, preserving aspect ratio.
+- Local deployment validation and selected-frame manual
+  acceptance confirmed by Alex.
+- Other manual regression results not recorded.
+- Deferred: interactive thumbnail cropping, linked-video
+  masonry improvements and global upload progress.
+- No automatic GitHub Actions requested.

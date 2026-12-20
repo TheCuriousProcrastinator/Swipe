@@ -10,12 +10,14 @@ export const enum ASSET_TYPES {
   APPLICATION_ZIP = "application/zip",
   TEXT_HTML = "text/html",
 
+  VIDEO_MOV = "video/quicktime",
   VIDEO_MP4 = "video/mp4",
   VIDEO_WEBM = "video/webm",
   VIDEO_MKV = "video/x-matroska",
 }
 
 export const VIDEO_ASSET_TYPES: Set<string> = new Set<string>([
+  ASSET_TYPES.VIDEO_MOV,
   ASSET_TYPES.VIDEO_MP4,
   ASSET_TYPES.VIDEO_WEBM,
   ASSET_TYPES.VIDEO_MKV,
@@ -39,6 +41,8 @@ export const SUPPORTED_UPLOAD_ASSET_TYPES: Set<string> = new Set<string>([
 
 // The assets that we allow as a bookmark of type asset
 export const SUPPORTED_BOOKMARK_ASSET_TYPES: Set<string> = new Set<string>([
+  ASSET_TYPES.VIDEO_MP4,
+  ASSET_TYPES.VIDEO_MOV,
   ...FONT_MIME_TYPES,
   ...IMAGE_ASSET_TYPES,
   ASSET_TYPES.APPLICATION_PDF,

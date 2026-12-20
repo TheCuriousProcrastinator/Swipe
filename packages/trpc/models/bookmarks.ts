@@ -1,3 +1,4 @@
+import { videoDuration } from "@karakeep/shared/swipe/videoMetadata";
 import { createHash } from "node:crypto";
 
 import { TRPCError } from "@trpc/server";
@@ -244,6 +245,7 @@ export class Bookmark extends BareBookmark {
         type: BookmarkTypes.ASSET,
         assetType: asset.assetType,
         assetId: asset.assetId,
+        ...(asset.assetType === "video" ? {videoDuration: videoDuration(asset.metadata)} : {}),
         fileName: asset.fileName,
         sourceUrl: asset.sourceUrl,
         size: assets.find((a) => a.id == asset.assetId)?.size,
@@ -749,6 +751,7 @@ export class Bookmark extends BareBookmark {
               type: BookmarkTypes.ASSET,
               assetId: row.bookmarkAssets.assetId,
               assetType: row.bookmarkAssets.assetType,
+              ...(row.bookmarkAssets.assetType === "video" ? {videoDuration: videoDuration(row.bookmarkAssets.metadata)} : {}),
               fileName: row.bookmarkAssets.fileName,
               sourceUrl: row.bookmarkAssets.sourceUrl ?? null,
               size: null, // This will get filled in the asset loop
@@ -1017,6 +1020,7 @@ export class Bookmark extends BareBookmark {
               return null;
             case "image":
               return `${getPublicSignedAssetUrl(content.assetId)}`;
+            case "video":
             case "pdf": {
               const screenshotAssetId = this.bookmark.assets.find(
                 (r) => r.assetType === "assetScreenshot",

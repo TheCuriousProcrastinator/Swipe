@@ -350,6 +350,9 @@ export const bookmarksAppRouter = router({
             message: "Unsupported asset type",
           });
         }
+        if ((input.assetType === "video") !== (uploadedAsset.asset.contentType === "video/mp4" || uploadedAsset.asset.contentType === "video/quicktime")) {
+          throw new TRPCError({code:"BAD_REQUEST",message:"Video asset type does not match the uploaded file"});
+        }
         if ((input.assetType === "font") !== isFontMime(uploadedAsset.asset.contentType)) {
           throw new TRPCError({code:"BAD_REQUEST",message:"Font asset type does not match the uploaded file"});
         }
@@ -383,7 +386,7 @@ export const bookmarksAppRouter = router({
             .insert(bookmarks)
             .values({
               userId: ctx.user.id,
-              title: input.title ?? (fontInfo?.title || undefined),
+              title: input.title ?? (fontInfo?.title || (input.type === BookmarkTypes.ASSET && input.assetType === "video" ? input.fileName : undefined)),
               type: input.type,
               archived: input.archived,
               favourited: input.favourited,

@@ -164,11 +164,12 @@ export type ZBookmarkedText = z.infer<typeof zBookmarkedTextSchema>;
 
 export const zBookmarkedAssetSchema = z.object({
   type: z.literal(BookmarkTypes.ASSET),
-  assetType: z.enum(["image", "pdf", "font"]),
+  assetType: z.enum(["image", "pdf", "font", "video"]),
   assetId: z.string(),
   fileName: z.string().nullish(),
   sourceUrl: z.string().nullish(),
   size: z.number().nullish(),
+  videoDuration: z.number().nonnegative().finite().nullish(),
   content: z.string().nullish(),
 });
 export type ZBookmarkedAsset = z.infer<typeof zBookmarkedAssetSchema>;
@@ -283,7 +284,7 @@ export const zNewBookmarkRequestSchema = z.intersection(
     }),
     z.object({
       type: z.literal(BookmarkTypes.ASSET),
-      assetType: z.enum(["image", "pdf", "font"]),
+      assetType: z.enum(["image", "pdf", "font", "video"]),
       assetId: z.string(),
       fileName: z.string().optional(),
       sourceUrl: z.string().optional(),
@@ -405,7 +406,7 @@ export const zPublicBookmarkSchema = z.object({
     }),
     z.object({
       type: z.literal(BookmarkTypes.ASSET),
-      assetType: z.enum(["image", "pdf", "font"]),
+      assetType: z.enum(["image", "pdf", "font", "video"]),
       assetId: z.string(),
       assetUrl: z.string(),
       fileName: z.string().nullish(),

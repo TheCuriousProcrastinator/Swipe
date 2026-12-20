@@ -20,6 +20,7 @@ import { visibleFilterChips } from "./visibleFilterChips";
 const CONTENT_TYPES = [
   { value: "all", label: "All", Icon: LayoutGrid },
   { value: "media", label: "Media", Icon: Image },
+  { value: "video", label: "Videos", Icon: Image },
   { value: "font", label: "Fonts", Icon: Type },
   { value: "link", label: "Websites", Icon: Globe },
   { value: "text", label: "Text", Icon: Type },

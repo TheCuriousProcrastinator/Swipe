@@ -1,3 +1,10 @@
+import { execFile } from "node:child_process";
+import { createWriteStream } from "node:fs";
+import { mkdtemp, readFile, rm } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { pipeline } from "node:stream/promises";
+import { promisify } from "node:util";
 import { and, eq } from "drizzle-orm";
 
 import type { AssetPreprocessingRequest } from "@karakeep/shared-server";
@@ -16,6 +23,7 @@ import {
   OpenAIQueue,
   QuotaService,
   readAsset,
+  createAssetReadStream,
   saveAsset,
   StorageQuotaError,
   triggerSearchReindex,
@@ -426,6 +434,32 @@ async function run(req: DequeuedJob<AssetPreprocessingRequest>) {
     );
   }
 
+  if (bookmark.asset.assetType === "video") {
+    const dir = await mkdtemp(join(tmpdir(), "swipe-video-"));
+    try {
+      const input = join(dir, "original");
+      const output = join(dir, "poster.png");
+      const stream = await createAssetReadStream({userId: bookmark.userId, assetId: bookmark.asset.assetId});
+      await pipeline(stream, createWriteStream(input), {signal: job.abortSignal});
+      const run = promisify(execFile);
+      const {stdout} = await run("ffprobe", ["-v", "error", "-select_streams", "v:0", "-show_entries", "stream=width,height:format=duration", "-of", "json", input], {signal: job.abortSignal, timeout: 30000});
+      const probe = JSON.parse(stdout);
+      if (!probe.streams?.[0]?.width || !probe.streams?.[0]?.height) throw new Error("No video stream");
+      if (!bookmark.assets.some(a => a.assetType === AssetTypes.ASSET_SCREENSHOT)) {
+        await run("ffmpeg", ["-nostdin", "-v", "error", "-i", input, "-map", "0:v:0", "-frames:v", "1", "-vf", "scale=640:640:force_original_aspect_ratio=decrease", "-threads", "1", output], {signal: job.abortSignal, timeout: 60000});
+        const current = await getBookmark(bookmarkId);
+        if (current?.asset?.assetId !== bookmark.asset.assetId) return;
+        if (current.assets.some(a => a.assetType === AssetTypes.ASSET_SCREENSHOT)) return;
+        if (!await savePDFScreenshot(job, bookmark, {ok:true, value:await readFile(output)})) throw new Error("Video thumbnail could not be saved");
+      }
+      await db.update(bookmarkAssets).set({metadata: JSON.stringify(probe)}).where(and(eq(bookmarkAssets.id, bookmarkId), eq(bookmarkAssets.assetId, bookmark.asset.assetId)));
+      await db.update(bookmarks).set({taggingStatus:null,summarizationStatus:null,embeddingStatus:null}).where(eq(bookmarks.id, bookmarkId));
+      await triggerSearchReindex(bookmarkId, {priority:req.priority,groupId:bookmark.userId});
+    } finally {
+      await rm(dir, {recursive:true,force:true});
+    }
+    return;
+  }
   if (bookmark.asset.assetType === "font") {
     // Repair/admin queues may include new asset types. Fonts have no image processing.
     await db.update(bookmarks).set({taggingStatus:null,summarizationStatus:null,embeddingStatus:null}).where(eq(bookmarks.id, bookmarkId));

@@ -243,9 +243,10 @@ export async function getBookmarksConditionFromMatcher(
       const comp = matcher.relativeDate.direction === "newer" ? gte : lt;
       return comp(bookmarks.createdAt, toAbsoluteDate(matcher.relativeDate));
     }
+    case "video":
     case "font": {
       const comp = matcher.inverse ? notExists : exists;
-      return comp(db.select().from(bookmarkAssets).where(and(eq(bookmarkAssets.id,bookmarks.id),eq(bookmarkAssets.assetType,"font"))));
+      return comp(db.select().from(bookmarkAssets).where(and(eq(bookmarkAssets.id,bookmarks.id),eq(bookmarkAssets.assetType,matcher.type))));
     }
     case "type": {
       if (matcher.typeName === BookmarkTypes.ASSET) {

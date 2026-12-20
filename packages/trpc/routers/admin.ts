@@ -903,7 +903,7 @@ export const adminAppRouter = router({
           .nullable(),
         assetInfo: z
           .object({
-            assetType: z.enum(["image", "pdf", "font"]),
+            assetType: z.enum(["image", "pdf", "font", "video"]),
             hasContent: z.boolean(),
             fileName: z.string().nullable(),
           })

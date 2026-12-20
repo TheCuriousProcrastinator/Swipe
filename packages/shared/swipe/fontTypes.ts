@@ -10,7 +10,14 @@ export function isFontMime(mime: string | null | undefined) {
 export function isFontFile(file: { name: string; type: string }) {
   return isFontMime(file.type) || /\.(ttf|otf|woff2?)$/i.test(file.name);
 }
-export function captureAssetType(mime: string): "image" | "pdf" | "font" {
+export function isNativeVideoMime(mime: string | null | undefined) {
+  return mime === "video/mp4" || mime === "video/quicktime";
+}
+export function isNativeVideoFile(file: { name: string; type: string }) {
+  return isNativeVideoMime(file.type) || /\.(mp4|mov)$/i.test(file.name);
+}
+export function captureAssetType(mime: string): "image" | "pdf" | "font" | "video" {
+  if (isNativeVideoMime(mime)) return "video";
   return isFontMime(mime) ? "font" : mime === "application/pdf" ? "pdf" : "image";
 }
 export function validFontSourceUrl(value: string) {

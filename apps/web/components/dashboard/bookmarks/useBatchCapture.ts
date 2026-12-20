@@ -15,10 +15,10 @@ import {
 } from "@karakeep/shared-react/hooks/lists";
 import { useTRPC } from "@karakeep/shared-react/trpc";
 import { BookmarkTypes } from "@karakeep/shared/types/bookmarks";
-import { captureAssetType, isFontFile, validFontSourceUrl } from "@karakeep/shared/swipe/fontTypes";
+import { captureAssetType, isFontFile, isNativeVideoFile, validFontSourceUrl } from "@karakeep/shared/swipe/fontTypes";
 import type { ZBookmarkTags } from "@karakeep/shared/types/tags";
 import { addBatchTag, removeBatchTag } from "./batchTags";
-import { zUploadResponseSchema } from "@karakeep/shared/types/uploads";
+import { uploadWithProgress } from "./uploadProgress";
 
 import {
   newBatchCheckpoint,
@@ -26,7 +26,7 @@ import {
   type BatchCheckpoint,
 } from "./batchCapture";
 
-export const MAX_BATCH_FILES = 20;
+export const MAX_BATCH_FILES = 50;
 
 export interface CaptureItem extends BatchCheckpoint {
   id: number;
@@ -68,6 +68,16 @@ export function useBatchCapture(enabled: boolean) {
   const [saving, setSaving] = useState(false);
 
   const busy = useRef(false);
+  const cancelled = useRef(new Set<number>());
+  const active = useRef<{ id: number; controller: AbortController } | null>(null);
+  const [progress, setProgress] = useState<Record<number, number>>({});
+  const [cancelledIds, setCancelledIds] = useState<number[]>([]);
+
+  function cancel(id: number) {
+    cancelled.current.add(id);
+    setCancelledIds(Array.from(cancelled.current));
+    if (active.current?.id === id) active.current.controller.abort();
+  }
   const sequence = useRef(0);
 
   const collectionId = chosenList ?? grid?.listId ?? "";
@@ -78,12 +88,12 @@ export function useBatchCapture(enabled: boolean) {
     const accepted = files.filter(
       (file) =>
         file.type.startsWith("image/") ||
-        file.type === "application/pdf" || isFontFile(file),
+        file.type === "application/pdf" || isFontFile(file) || isNativeVideoFile(file),
     );
 
     if (accepted.length !== files.length) {
       toast({
-        description: "Choose image, PDF or font files.",
+        description: "Choose image, PDF, font or MP4/MOV video files.",
         variant: "destructive",
       });
     }
@@ -118,6 +128,9 @@ export function useBatchCapture(enabled: boolean) {
   function reset() {
     if (busy.current) return;
     setItems([]);
+    setProgress({});
+    cancelled.current.clear();
+    setCancelledIds([]);
     setTags([]);
     setChosenList(null);
     setStarted(false);
@@ -130,6 +143,8 @@ export function useBatchCapture(enabled: boolean) {
       toast({description:"Font source URLs must start with http:// or https://.",variant:"destructive"});
       return;
     }
+    cancelled.current.clear();
+    setCancelledIds([]);
     busy.current = true;
     setSaving(true);
     setStarted(true);
@@ -147,23 +162,21 @@ export function useBatchCapture(enabled: boolean) {
 
     try {
       for (const item of pending) {
+        if (cancelled.current.has(item.id)) continue;
         await saveBatchItem(
           item,
           {
             upload: async () => {
-              const formData = new FormData();
-              formData.append("file", item.file);
-
-              const response = await fetch("/api/assets", {
-                method: "POST",
-                body: formData,
-              });
-
-              if (!response.ok) {
-                throw new Error(`Upload failed (${response.status})`);
+              const controller = new AbortController();
+              active.current = { id: item.id, controller };
+              setProgress(current => ({ ...current, [item.id]: 0 }));
+              try {
+                return await uploadWithProgress(item.file, controller.signal, fraction =>
+                  setProgress(current => ({ ...current, [item.id]: fraction })),
+                );
+              } finally {
+                active.current = null;
               }
-
-              return zUploadResponseSchema.parse(await response.json());
             },
 
             create: async (upload) => {
@@ -240,6 +253,10 @@ export function useBatchCapture(enabled: boolean) {
 
   return {
     items,
+    progress,
+    cancelledIds,
+    cancel,
+    cancelAll: () => { for (const item of items) if (item.status === "queued" || active.current?.id === item.id) cancel(item.id); },
     setFontSourceUrl: (id:number,value:string) => {
       if (!started && !busy.current) setItems(current=>current.map(item=>item.id===id ? {...item,fontSourceUrl:value}:item));
     },
