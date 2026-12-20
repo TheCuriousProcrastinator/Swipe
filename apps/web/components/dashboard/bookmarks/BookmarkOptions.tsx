@@ -45,6 +45,7 @@ import {
   HardDriveDownload,
   FolderInput,
   ImagePlus,
+  Paperclip,
   Link,
   List,
   ListX,
@@ -307,6 +308,21 @@ export default function BookmarkOptions({
   };
 
   const bannerFileInputRef = useRef<HTMLInputElement>(null);
+  const attachmentInput = useRef<HTMLInputElement>(null);
+  const { mutate: uploadAttachment, isPending: uploadingAttachment } = useUpload({
+    onError: (e) => toast.error(e.error, { id: `attachment-${bookmark.id}` }),
+  });
+  const { mutate: attachFile, isPending: attachingFile } = useAttachBookmarkAsset({
+    onSuccess: () => toast.success(t("toasts.attachments.attached"), { id: `attachment-${bookmark.id}` }),
+    onError: (e) => toast.error(e.message, { id: `attachment-${bookmark.id}` }),
+  });
+  const handleAttachment = (event: ChangeEvent<HTMLInputElement>) => {
+    const file = event.target.files?.[0];
+    event.target.value = "";
+    if (!file || !isOwner || demoMode) return;
+    toast.loading("Uploading attachment…", { id: `attachment-${bookmark.id}` });
+    uploadAttachment(file, { onSuccess: (resp) => attachFile({ bookmarkId: bookmark.id, asset: { id: resp.assetId, assetType: "userUploaded" } }) });
+  };
 
   const { mutate: uploadBannerAsset, isPending: isUploadingBanner } = useUpload({
     onError: (e) => {
@@ -701,6 +717,14 @@ export default function BookmarkOptions({
         },
       },
       {
+        id: "add-attachment",
+        title: "Add attachment",
+        icon: <Paperclip className="size-4" />,
+        visible: isOwner && !!hiddenActions?.includes("select"),
+        disabled: demoMode || uploadingAttachment || attachingFile,
+        onClick: () => attachmentInput.current?.click(),
+      },
+      {
         id: "replace-banner",
         title: bookmark.content.type === BookmarkTypes.LINK
           ? (getWebsiteCover(bookmark.assets) ? "Change cover" : "Add cover")
@@ -855,6 +879,7 @@ export default function BookmarkOptions({
           </DropdownMenuContent>
         </DropdownMenu>
       )}
+      <input type="file" ref={attachmentInput} onChange={handleAttachment} className="hidden" />
       <input
         type="file"
         ref={bannerFileInputRef}

@@ -457,7 +457,7 @@ export function TagsEditor({
 
   if (variant === "inline") {
     const addLabel = t("preview.tags_add");
-    const addWidth = Math.max(inputValue.length, addLabel.length, 1);
+    const addWidth = open ? Math.max(inputValue.length, addLabel.length, 1) : 1;
     return (
       <div ref={containerRef} className="w-full">
         <Popover open={open && !isDisabled} onOpenChange={setOpen}>
@@ -480,15 +480,15 @@ export function TagsEditor({
                   ),
                 )}
                 {!isDisabled && (
-                  <label className="relative inline-flex h-8 cursor-pointer items-center gap-1 rounded px-2 text-sm text-muted-foreground transition-colors focus-within:bg-accent focus-within:text-foreground focus-within:ring-[3px] focus-within:ring-ring/50 hover:bg-accent hover:text-foreground max-sm:after:absolute max-sm:after:-inset-y-1.5 max-sm:after:inset-x-0 [@media(pointer:coarse)]:after:absolute [@media(pointer:coarse)]:after:-inset-y-1.5 [@media(pointer:coarse)]:after:inset-x-0">
+                  <label title={addLabel} className="relative inline-flex h-8 cursor-pointer items-center gap-1 rounded px-2 text-sm text-muted-foreground transition-colors focus-within:bg-accent focus-within:text-foreground focus-within:ring-[3px] focus-within:ring-ring/50 hover:bg-accent hover:text-foreground max-sm:after:absolute max-sm:after:-inset-y-1.5 max-sm:after:inset-x-0 [@media(pointer:coarse)]:after:absolute [@media(pointer:coarse)]:after:-inset-y-1.5 [@media(pointer:coarse)]:after:inset-x-0">
                     <Plus className="size-4 shrink-0" />
                     <CommandPrimitive.Input
                       ref={inputRef}
                       value={inputValue}
                       aria-label={addLabel}
-                      placeholder={addLabel}
+                      placeholder={open ? addLabel : ""}
                       className="cursor-pointer bg-transparent text-inherit outline-none placeholder:text-current focus:cursor-text focus:placeholder:text-muted-foreground"
-                      style={{ width: `${addWidth}ch` }}
+                      style={{ width: open ? `${addWidth}ch` : "1px" }}
                       onKeyDown={handleKeyDown}
                       onValueChange={(v) => {
                         setInputValue(v);

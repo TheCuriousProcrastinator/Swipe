@@ -117,10 +117,11 @@ export function BookmarkListsField({ bookmarkId }: { bookmarkId: string }) {
             variant="ghost"
             size="none"
             disabled={demoMode}
+            aria-label={t("swipe.add_to_collection", { defaultValue: "Add to collection" })}
+            title={t("swipe.add_to_collection", { defaultValue: "Add to collection" })}
             className="relative h-8 gap-1 rounded-full px-2 text-sm font-normal text-muted-foreground hover:text-foreground max-sm:after:absolute max-sm:after:-inset-y-1.5 max-sm:after:inset-x-0 [@media(pointer:coarse)]:after:absolute [@media(pointer:coarse)]:after:-inset-y-1.5 [@media(pointer:coarse)]:after:inset-x-0"
           >
             <Plus className="size-4" />
-            {t("swipe.add_to_collection", { defaultValue: "Add to collection" })}
           </Button>
         </PopoverTrigger>
         <PopoverContent

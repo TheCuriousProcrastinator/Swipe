@@ -173,6 +173,7 @@ export default function AttachmentBox({
 
   const hasAssets = attachments.length > 0;
 
+  if (!hasAssets) return null;
   return (
     // With nothing to hide there's no toggle, just the line saying so.
     <Collapsible open={isOpen || !hasAssets} onOpenChange={setIsOpen}>

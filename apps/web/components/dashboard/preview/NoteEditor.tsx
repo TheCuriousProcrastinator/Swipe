@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useState } from "react";
 import { Check, Pencil } from "lucide-react";
 import SidebarSectionHeading from "@/components/shared/sidebar/SidebarSectionHeading";
 import { Button } from "@/components/ui/button";
@@ -15,11 +15,8 @@ export function NoteEditor({ bookmark, disabled }: { bookmark: ZBookmark; disabl
   const isReadOnly = !!useClientConfig().demoMode || disabled;
   const label = t("common.note");
   const { value, status, flush, onChange } = useNoteDraft(bookmark.id, bookmark.note ?? "");
-  const [expanded, setExpanded] = useState(false);
   const [editing, setEditing] = useState(false);
-  const [overflows, setOverflows] = useState(false);
-  const viewport = useRef<HTMLDivElement>(null);
-  const body = useRef<HTMLDivElement>(null);
+  const [showSaved, setShowSaved] = useState(false);
   const hasNote = value.trim().length > 0;
   const statusText = {
     idle: t("preview.saves_automatically"),
@@ -29,19 +26,11 @@ export function NoteEditor({ bookmark, disabled }: { bookmark: ZBookmark; disabl
   }[status];
 
   useEffect(() => {
-    const outer = viewport.current;
-    const inner = body.current;
-    if (!outer || !inner) { setOverflows(false); return; }
-    const measure = () => {
-      if (outer.clientWidth === 0) return;
-      if (!expanded) setOverflows(inner.scrollHeight > outer.clientHeight + 1);
-    };
-    measure();
-    const observer = new ResizeObserver(measure);
-    observer.observe(outer);
-    observer.observe(inner);
-    return () => observer.disconnect();
-  }, [value, expanded, hasNote]);
+    setShowSaved(status === "saved");
+    if (status !== "saved") return;
+    const timer = window.setTimeout(() => setShowSaved(false), 2000);
+    return () => window.clearTimeout(timer);
+  }, [status, bookmark.id]);
 
   const changeEditing = (open: boolean) => {
     if (!open) flush();
@@ -49,11 +38,11 @@ export function NoteEditor({ bookmark, disabled }: { bookmark: ZBookmark; disabl
   };
 
   return (
-    <section className="flex min-w-0 flex-col gap-1.5" aria-label={label}>
+    <section className={hasNote ? "flex min-w-0 flex-col gap-1.5" : "grid grid-cols-[4.75rem_minmax(0,1fr)] items-center gap-2"} aria-label={label}>
       <div className="flex min-h-8 items-center justify-between gap-2">
         <SidebarSectionHeading>{label}</SidebarSectionHeading>
         <div className="flex items-center gap-1">
-          {!isReadOnly && status !== "idle" && (
+          {!isReadOnly && status !== "idle" && (status !== "saved" || showSaved) && (
             <span role="status" title={statusText} className={status === "failed" ? "text-xs text-destructive" : "text-xs text-muted-foreground"}>
               {status === "saved" ? <><Check className="size-3.5" aria-hidden="true"/><span className="sr-only">{statusText}</span></> : statusText}
             </span>
@@ -62,13 +51,12 @@ export function NoteEditor({ bookmark, disabled }: { bookmark: ZBookmark; disabl
         </div>
       </div>
       {hasNote ? <>
-        <div ref={viewport} className={expanded ? "min-w-0" : "max-h-[9rem] min-w-0 overflow-hidden"}>
-          <div ref={body} className="prose prose-sm dark:prose-invert max-w-none break-words text-sm leading-relaxed prose-p:my-2 prose-headings:my-2 prose-blockquote:my-2 prose-blockquote:border-l-2 prose-blockquote:pl-3 prose-blockquote:not-italic prose-blockquote:font-normal prose-li:my-0.5 prose-pre:overflow-x-auto prose-hr:my-3 [&>*:first-child]:mt-0 [&>*:last-child]:mb-0">
-            <NoteText value={value} linksActive={expanded || !overflows}/>
+        <div key={bookmark.id} tabIndex={0} role="region" aria-label={label} className="max-h-[160px] min-w-0 overflow-y-auto overflow-x-hidden rounded-md bg-muted/50 p-3 [overflow-wrap:anywhere] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
+          <div className="prose prose-sm dark:prose-invert max-w-none break-words text-[13px] leading-relaxed prose-p:my-2 prose-headings:my-2 prose-blockquote:my-2 prose-blockquote:border-l-2 prose-blockquote:pl-3 prose-blockquote:not-italic prose-blockquote:font-normal prose-li:my-0.5 prose-pre:overflow-x-auto prose-hr:my-3 [&>*:first-child]:mt-0 [&>*:last-child]:mb-0">
+            <NoteText value={value} linksActive={true}/>
           </div>
         </div>
-        {(overflows || expanded) && <Button type="button" variant="ghost" size="none" className="h-7 w-fit px-0 text-xs font-medium text-muted-foreground hover:bg-transparent hover:text-foreground" aria-expanded={expanded} onClick={() => setExpanded(!expanded)}>{expanded ? "Show less" : "Read more"}</Button>}
-      </> : !isReadOnly ? <Button type="button" variant="ghost" size="none" className="h-8 justify-start gap-2 px-0 text-sm font-normal text-muted-foreground hover:bg-transparent hover:text-foreground" onClick={() => changeEditing(true)}><Pencil className="size-3.5"/>Add note</Button> : null}
+      </> : !isReadOnly ? <Button type="button" variant="ghost" size="none" className="h-8 justify-start gap-2 px-0 text-xs font-normal text-muted-foreground hover:bg-transparent hover:text-foreground" onClick={() => changeEditing(true)}><Pencil className="size-3.5"/>Add note</Button> : null}
       {!isReadOnly && <Dialog open={editing} onOpenChange={changeEditing}>
         <DialogContent size="lg" sheetOnPhone>
           <DialogHeader><DialogTitle>{label}</DialogTitle><DialogDescription>{t("preview.saves_automatically")}</DialogDescription></DialogHeader>

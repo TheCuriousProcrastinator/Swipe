@@ -419,3 +419,28 @@ Documentation-only handoff changes do not require rebuilding.
 - Original-source research live verification deferred.
 - Next: investigate standalone preflight and improve AI health reporting.
 - No automatic GitHub Actions requested.
+
+## 2026-12-20 - Editorial inspector completion
+
+- Branch: swipe/cosmos
+- Base: f2c78928e9af44e410eee5e7ed2c18c96ba7708b
+- Active deployment: r41editorialPolish1
+- Version: 0.36.0
+- Rollback image: r40imageStability1
+- Completed editorial inspector redesign, compact metadata,
+  scrollable notes, progressive disclosure, connected palette,
+  accurate intelligence statuses and final typography polish.
+- Image preview uses CSS-native fitting and independent
+  viewport measurement to address layout vibration.
+- All three local Docker builds passed.
+- All 1425 automated tests and typechecks passed.
+- Migration idempotence and collection/tag preservation passed.
+- Production deployment and rollback verified.
+- Alex approved image stability and final inspector appearance.
+- Dedicated browser-level vibration regression test remains
+  outstanding. Broader cross-browser testing deferred.
+- Note length limit intentionally unchanged.
+- Search-result preview keyboard navigation remains unresolved.
+- Next: fix search navigation, then responsive inspector resizing
+  and AI scheduler health reporting.
+- No automatic GitHub Actions requested.

@@ -110,7 +110,7 @@ function MetadataDate({
   return (
     <Tooltip delayDuration={0}>
       <TooltipTrigger asChild>
-        <span className="flex min-h-5 w-fit shrink-0 items-center gap-2 text-sm text-muted-foreground">
+        <span className="flex min-h-5 w-fit shrink-0 items-center gap-2 text-xs text-muted-foreground">
           <Icon className="size-4 shrink-0" />
           {day && <span>{format(day)}</span>}
         </span>
@@ -549,7 +549,7 @@ export default function BookmarkPreview({
   };
 
   const detailsSection = (
-    <div key={bookmark.id} className="flex flex-col gap-4">
+    <div key={bookmark.id} className="flex flex-col gap-3">
       {bookmark.content.type === BookmarkTypes.LINK && (
         <LinkDetailsTitle bookmark={bookmark} />
       )}
@@ -576,7 +576,6 @@ export default function BookmarkPreview({
           <BookmarkListsField bookmarkId={bookmark.id} />
         </div>
       )}
-      <Separator />
       <NoteEditor key={bookmark.id} bookmark={bookmark} disabled={!isOwner} />
       {isOwner && bookmark.content.type === BookmarkTypes.ASSET &&
         bookmark.content.assetType === "image" && (
@@ -585,7 +584,6 @@ export default function BookmarkPreview({
         )}
       {!(bookmark.content.type === BookmarkTypes.ASSET && bookmark.content.assetType === "font") && <SummarizeBookmarkArea bookmark={bookmark} readOnly={!isOwner} />}
       <HighlightsBox bookmarkId={bookmark.id} readOnly={!isOwner} />
-      <Separator />
       <AttachmentBox bookmark={bookmark} readOnly={!isOwner} />
     </div>
   );

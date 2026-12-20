@@ -30,6 +30,7 @@ export default function ImagePreview({
   alt: string;
 }) {
   const viewportRef = useRef<HTMLDivElement>(null);
+  const frameRef = useRef<HTMLDivElement>(null);
   const [viewport, setViewport] = useState<ImageSize>({
     width: 0,
     height: 0,
@@ -69,14 +70,13 @@ export default function ImagePreview({
     (size.width > viewport.width || size.height > viewport.height);
 
   useEffect(() => {
-    const element = viewportRef.current;
+    const element = frameRef.current;
     if (!element) return;
 
     const measure = () => {
-      setViewport({
-        width: element.clientWidth,
-        height: element.clientHeight,
-      });
+      const width = element.clientWidth;
+      const height = element.clientHeight;
+      setViewport(previous => previous.width === width && previous.height === height ? previous : { width, height });
     };
 
     measure();
@@ -98,7 +98,8 @@ export default function ImagePreview({
   }, [zoomIndex]);
 
   return (
-    <div className="flex h-full min-h-0 w-full flex-col">
+    <div className="flex h-full min-h-0 min-w-0 w-full flex-col">
+      <div ref={frameRef} className="relative min-h-0 min-w-0 flex-1 overflow-hidden rounded-xl">
       <div
         ref={viewportRef}
         tabIndex={0}
@@ -106,7 +107,8 @@ export default function ImagePreview({
         aria-label="Image preview"
         data-preview-pan=""
         className={
-          "min-h-0 flex-1 overflow-auto rounded-xl outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring " +
+          "absolute inset-0 rounded-xl outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring " +
+          (zoomIndex === 0 ? "overflow-hidden " : "overflow-auto ") +
           (dragging ? "cursor-grabbing" : canPan ? "cursor-grab" : "cursor-zoom-in")
         }
         onDoubleClick={(event) => {
@@ -160,7 +162,7 @@ export default function ImagePreview({
         <div
           className="flex min-h-full min-w-full items-center justify-center"
           style={
-            size
+            zoomIndex > 0 && size
               ? { width: size.width, height: size.height }
               : { width: "100%", height: "100%" }
           }
@@ -173,8 +175,8 @@ export default function ImagePreview({
             <Image
               src={src}
               alt={alt}
-              width={0}
-              height={0}
+              width={naturalSize?.width ?? 0}
+              height={naturalSize?.height ?? 0}
               unoptimized
               draggable={false}
               onLoad={(event) => {
@@ -186,12 +188,12 @@ export default function ImagePreview({
               }}
               onError={() => setFailed(true)}
               className={
-                size
+                zoomIndex > 0 && size
                   ? "block max-w-none shrink-0 select-none rounded-sm bg-muted-foreground/20"
-                  : "block h-auto max-h-full w-auto max-w-full select-none object-contain"
+                  : "block h-auto w-auto max-h-full max-w-full min-h-0 min-w-0 select-none object-scale-down rounded-sm"
               }
               style={
-                size
+                zoomIndex > 0 && size
                   ? { width: size.width, height: size.height }
                   : undefined
               }
@@ -200,6 +202,7 @@ export default function ImagePreview({
         </div>
       </div>
 
+      </div>
       <div className="flex shrink-0 flex-wrap items-center justify-center gap-1 pt-3">
         <div className="flex items-center gap-1 rounded-xl border bg-card p-1">
           <Button
