@@ -24,7 +24,7 @@ import { cn } from "@/lib/utils";
 import { useTheme } from "next-themes";
 import {
   useBookmarkDisplaySettings,
-  useBookmarkLayout,
+  useBookmarkViewMode,
   useGridColumns,
 } from "@/lib/userLocalSettings/bookmarksLayout";
 import {
@@ -40,6 +40,7 @@ import {
   Check,
   Heading,
   Image,
+  Square,
   LayoutDashboard,
   LayoutGrid,
   LayoutList,
@@ -55,9 +56,10 @@ import {
   Tag,
 } from "lucide-react";
 
-type LayoutType = "masonry" | "grid" | "list" | "compact";
+type LayoutType = "masonry" | "clean" | "grid" | "list" | "compact";
 
 const iconMap: Record<LayoutType, LucideIcon> = {
+  clean: Square,
   masonry: LayoutDashboard,
   grid: LayoutGrid,
   list: LayoutList,
@@ -115,7 +117,7 @@ export default function ViewOptions({
   showThemeOptions?: boolean;
 }) {
   const { t } = useTranslation();
-  const layout = useBookmarkLayout();
+  const layout = useBookmarkViewMode();
   const gridColumns = useGridColumns();
   const actualDisplaySettings = useBookmarkDisplaySettings();
   const [tempColumns, setTempColumns] = useState(gridColumns);
@@ -132,7 +134,7 @@ export default function ViewOptions({
   );
 
   const showColumnSlider =
-    optimisticLayout === "grid" || optimisticLayout === "masonry";
+    optimisticLayout === "grid" || optimisticLayout === "masonry" || optimisticLayout === "clean";
 
   // Update temp value when actual value changes
   useEffect(() => {
@@ -231,7 +233,7 @@ export default function ViewOptions({
             }}
           >
             {createElement(iconMap[key])}
-            <span>{t(`layouts.${key}`)}</span>
+            <span>{key === "clean" ? "Clean" : t(`layouts.${key}`)}</span>
             {optimisticLayout === key && <Check className="ml-auto" />}
           </DropdownMenuItem>
         ))}
@@ -261,6 +263,7 @@ export default function ViewOptions({
         <DropdownMenuLabel className="text-xs text-muted-foreground">
           {t("view_options.display_options")}
         </DropdownMenuLabel>
+        {optimisticLayout !== "clean" && <>
         <div className="flex items-center justify-between px-2 py-1.5 max-sm:min-h-11">
           <Label
             htmlFor="show-notes"
@@ -303,6 +306,7 @@ export default function ViewOptions({
             onCheckedChange={handleShowTitleChange}
           />
         </div>
+        </>}
         <div className="flex items-center justify-between px-2 py-1.5 max-sm:min-h-11">
           <Label
             htmlFor="show-new-item-card"

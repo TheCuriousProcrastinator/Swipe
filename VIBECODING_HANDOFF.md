@@ -385,3 +385,19 @@ Documentation-only handoff changes do not require rebuilding.
   root cause unconfirmed.
 - Next: monitor tagging and native video upload behavior.
 - No automatic GitHub Actions requested.
+
+## 2026-12-20 - r36cleanicon1fix1
+
+- Branch: swipe/cosmos.
+- Active deployment: r36cleanicon1fix1.
+- Added Clean as the fifth supported gallery layout.
+- Clean is now the first menu option, using Lucide Square.
+- Preserved Masonry geometry, corners and saved preferences.
+- Retained Image icon for existing image-fit controls.
+- Local validation: 1420 tests passed, all three Docker builds,
+  TypeScript checks, migrations and deployment checks passed.
+- Original Clean layout manually verified by Alex.
+- Final icon and menu-order manual verification deferred.
+- Rollback image: r35cleanview1.
+- No automatic GitHub Actions requested.
+- Next: address confirmed issues; alphabetical sorting deferred.

@@ -2,7 +2,7 @@
 
 import { cookies } from "next/headers";
 
-import type { BookmarksLayoutTypes, UserLocalSettings } from "./types";
+import type { BookmarkViewMode, UserLocalSettings } from "./types";
 import {
   defaultUserLocalSettings,
   parseUserLocalSettings,
@@ -31,7 +31,7 @@ async function readModifyWrite(
   });
 }
 
-export async function updateBookmarksLayout(layout: BookmarksLayoutTypes) {
+export async function updateBookmarksLayout(layout: BookmarkViewMode) {
   await readModifyWrite(() => ({ bookmarkGridLayout: layout }));
 }
 

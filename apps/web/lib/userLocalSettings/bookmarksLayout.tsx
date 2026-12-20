@@ -4,7 +4,7 @@ import type { z } from "zod";
 import { createContext, useContext } from "react";
 import { fallbackLng } from "@/lib/i18n/settings";
 
-import type { BookmarksLayoutTypes, zUserLocalSettings } from "./types";
+import { galleryLayout, type BookmarksLayoutTypes, type zUserLocalSettings } from "./types";
 
 const defaultLayout: BookmarksLayoutTypes = "masonry";
 
@@ -37,9 +37,12 @@ export function useBookmarkDisplaySettings() {
   };
 }
 
+export function useBookmarkViewMode() {
+  return useUserLocalSettings().bookmarkGridLayout;
+}
+
 export function useBookmarkLayout() {
-  const settings = useUserLocalSettings();
-  return settings.bookmarkGridLayout;
+  return galleryLayout(useBookmarkViewMode());
 }
 
 export function useInterfaceLang() {

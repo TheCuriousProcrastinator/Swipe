@@ -12,6 +12,7 @@ import { useKeyboardNavigationStore } from "@/lib/store/useKeyboardNavigationSto
 import {
   bookmarkLayoutSwitch,
   useBookmarkLayout,
+  useBookmarkViewMode,
   useGridColumns,
 } from "@/lib/userLocalSettings/bookmarksLayout";
 import { cn } from "@/lib/utils";
@@ -39,10 +40,11 @@ function StyledBookmarkCard({
   children: React.ReactNode;
   className?: string;
 } & React.HTMLAttributes<HTMLElement>) {
+  const clean = useBookmarkViewMode() === "clean";
   return (
     <Slot
       className={cn(
-        "mb-5 rounded-xl border border-border/50 bg-card transition-shadow duration-200 hover:shadow-sm",
+        clean ? "mb-5 rounded-xl" : "mb-5 rounded-xl border border-border/50 bg-card transition-shadow duration-200 hover:shadow-sm",
         className,
       )}
       {...props}

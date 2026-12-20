@@ -20,6 +20,7 @@ import {
   bookmarkLayoutSwitch,
   useBookmarkDisplaySettings,
   useBookmarkLayout,
+  useBookmarkViewMode,
 } from "@/lib/userLocalSettings/bookmarksLayout";
 import { cn } from "@/lib/utils";
 import { useQuery } from "@tanstack/react-query";
@@ -654,7 +655,8 @@ function GridView({
     cover: "object-cover",
     contain: "bg-muted object-contain",
   });
-  const note = showNotes ? bookmark.note?.trim() : undefined;
+  const clean = useBookmarkViewMode() === "clean";
+  const note = !clean && showNotes ? bookmark.note?.trim() : undefined;
   // Masonry cards take the height of their content. Grid cards are all the same
   // height so they line up, which also rules out a smaller placeholder there.
   const isFixedHeight = layout === "grid";
@@ -682,18 +684,19 @@ function GridView({
   const phoneImageClass = imageIsPlaceholder
     ? "max-sm:h-14 max-sm:min-h-0 max-sm:flex-none"
     : "max-sm:h-40 max-sm:flex-none";
+  const mediaOnly = clean && !!img && !imageIsPlaceholder && !content;
   const hasTitleLink =
-    showTitle && !!title &&
+    (!clean || !mediaOnly && !content) && showTitle && !!title &&
     (!naturalImage || !!bookmark.title?.trim());
 
-  const hasGalleryMetadata =
+  const hasGalleryMetadata = !mediaOnly && (
     !naturalImage ||
     hasTitleLink ||
     !!content ||
     !!note ||
     !!footer ||
     (showTags &&
-      (bookmark.tags.length > 0 || isBookmarkStillTagging(bookmark)));
+      (bookmark.tags.length > 0 || isBookmarkStillTagging(bookmark))));
   const hasNoteInFixedHeight = isFixedHeight && !!note;
 
   return (
@@ -736,8 +739,8 @@ function GridView({
           )}
         >
           {img}
-          {naturalImage && (
-            <div className="absolute bottom-2 right-2 z-40 rounded-lg border border-border bg-background/90 shadow-sm backdrop-blur-sm transition-opacity duration-150 [@media(pointer:fine)]:sm:pointer-events-none [@media(pointer:fine)]:sm:opacity-0 [@media(pointer:fine)]:sm:group-hover:pointer-events-auto [@media(pointer:fine)]:sm:group-hover:opacity-100 [@media(pointer:fine)]:sm:group-focus-within:pointer-events-auto [@media(pointer:fine)]:sm:group-focus-within:opacity-100">
+          {(naturalImage || mediaOnly) && (
+            <div className={cn(mediaOnly ? "left-2" : "right-2", "absolute bottom-2 z-40 rounded-lg border border-border bg-background/90 shadow-sm backdrop-blur-sm transition-opacity duration-150 [@media(pointer:fine)]:sm:pointer-events-none [@media(pointer:fine)]:sm:opacity-0 [@media(pointer:fine)]:sm:group-hover:pointer-events-auto [@media(pointer:fine)]:sm:group-hover:opacity-100 [@media(pointer:fine)]:sm:group-focus-within:pointer-events-auto [@media(pointer:fine)]:sm:group-focus-within:opacity-100")}>
               <BookmarkActionBar bookmark={bookmark} hideFavourite />
             </div>
           )}
@@ -788,7 +791,7 @@ function GridView({
             </div>
           )}
           {note && <NotePreview note={note} bookmarkId={bookmark.id} />}
-          {showTags &&
+          {!clean && showTags &&
             (!naturalImage ||
               bookmark.tags.length > 0 ||
               isBookmarkStillTagging(bookmark)) && (
@@ -809,7 +812,7 @@ function GridView({
             </div>
           )}
         </div>
-        {naturalImage ? (
+        {clean ? (!mediaOnly && <BookmarkActionBar bookmark={bookmark} hideFavourite />) : naturalImage ? (
           footer && (
             <div className={cn("min-w-0", CARD_META_CLASS)}>
               {footer}

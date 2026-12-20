@@ -2,8 +2,13 @@ import { z } from "zod";
 
 export const USER_LOCAL_SETTINGS_COOKIE_NAME = "hoarder-user-local-settings";
 
-const zBookmarkGridLayout = z.enum(["grid", "list", "masonry", "compact"]);
-export type BookmarksLayoutTypes = z.infer<typeof zBookmarkGridLayout>;
+const zBookmarkGridLayout = z.enum(["grid", "list", "masonry", "compact", "clean"]);
+export type BookmarkViewMode = z.infer<typeof zBookmarkGridLayout>;
+export type BookmarksLayoutTypes = Exclude<BookmarkViewMode, "clean">;
+
+export function galleryLayout(mode: BookmarkViewMode): BookmarksLayoutTypes {
+  return mode === "clean" ? "masonry" : mode;
+}
 
 export const zUserLocalSettings = z.object({
   bookmarkGridLayout: zBookmarkGridLayout.optional().default("masonry"),
