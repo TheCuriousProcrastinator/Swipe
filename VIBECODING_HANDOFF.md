@@ -198,3 +198,174 @@
 - Deferred: interactive thumbnail cropping, linked-video
   masonry improvements and global upload progress.
 - No automatic GitHub Actions requested.
+
+## Authoritative deployment reference - 2026-12-20
+
+### Repository and environments
+
+- GitHub: TheCuriousProcrastinator/Swipe.
+- Development branch: swipe/cosmos.
+- Application checkpoint: 615799578342e8454ef50948074a9d8242413acb.
+- Development and production host: Ninja.local (ARM64 Mac).
+- Local checkout: ~/Documents/Vibe Coding/Swipe.
+- origin is the upstream remote; swipe is the publishing remote.
+- Production directory: /Volumes/Alex SSD/swipe.
+- Production database: data/db.db within that directory.
+- Production container: swipe-web-1.
+- Current deployment: r32videocover1fix3.
+- Retained rollback: r32videocover1fix2.
+
+### Deployment installer
+
+The established deployment method is a versioned Python installer
+executed on Ninja through the image-retention wrapper.
+
+Wrapper:
+~/.local/bin/swipe-deploy-retention.py
+
+Known-good installer template:
+/tmp/swipe-r32videocover1fix3-deploy.py
+
+The installer was also downloaded to Alex's Mac.
+Do not assume /tmp survives a reboot.
+A durable reference copy is preserved under
+~/.local/share/swipe-deployment/installers/.
+
+Standard deployment from Alex's Mac:
+
+    FILE="$HOME/Downloads/<candidate>-deploy.py"
+    [ -f "$FILE" ] || FILE="$HOME/Downloads/Code/<candidate>-deploy.py"
+    scp "$FILE" Ninja.local:/tmp/ &&
+    ssh -t Ninja.local 'python3 -B "$HOME/.local/bin/swipe-deploy-retention.py" --deploy /tmp/<candidate>-deploy.py' &&
+    open https://swipe-direct.z11017245.uk
+
+Inspect the exact previous installer and current source before
+constructing a new installer. Do not invent deployment procedures.
+
+### Installer requirements
+
+- Fetch origin and swipe; verify branch and expected HEAD.
+- Verify exact baseline source hashes and changed-file manifest.
+- Reject unrelated changes and staged changes.
+- Preserve intentional development changes.
+- Verify SSD UUID F89D5319-BB31-4778-86FC-52E0F25946D1.
+- Verify SSD mount point, production DB and backup recovery state.
+- Deployment window: 07:00-23:31 Ninja local time.
+- Verify live image and dependency containers.
+- Build web_builder, workers_builder and swipe_semantic targets
+  using docker/Dockerfile.
+- Verify builder source hashes match local candidate files.
+- Run existing Vitest suites and package typechecks.
+- Run semantic embedding and ffprobe runtime smoke tests.
+- Test migration idempotence against a temporary database copy.
+- Acquire deployment and backup locks before production changes.
+- Pause the Hermes scheduler during deployment.
+- Run Python regression tests and native search worker self-test.
+- Create a cold rollback copy and verify SQLite integrity.
+- Update production image pin and Hermes runner image pin.
+- Start the validated image and verify container health,
+  database integrity, dependencies and both HTTPS endpoints.
+- Restore previous image/configuration on deployment failure.
+- Resume scheduler only when safe.
+- Never commit or push before successful local validation.
+
+The existing rollback procedure restores the previous image and
+configuration. Do not assume it automatically restores the DB
+after a failed migration; inspect migration compatibility.
+
+### Image retention
+
+Inspect status with:
+
+    python3 -B ~/.local/bin/swipe-deploy-retention.py --status
+
+Image naming:
+
+    swipe-local:0.36.0-intelligence-<candidate>
+    swipe-local:web-<candidate>
+    swipe-local:workers-<candidate>
+
+The wrapper reads literal OLD, NEW, WEB and WORKERS constants
+from the installer. Preserve this interface.
+
+New candidate tags must not already exist when the retention
+wrapper starts deployment.
+
+The wrapper verifies current and previous image identities,
+validates rollback artifacts and removes only displaced,
+unreferenced image tags after successful deployment.
+
+Retention state:
+~/.swipe-image-retention/state.json
+
+Deployment/backup locks:
+~/.swipe-intelligence.lock
+~/.ninja-backup/state/run.lock
+
+Hermes runner:
+apps/workers/scripts/swipe-hermes/runner.py
+
+Production rollback directory:
+/Volumes/Alex SSD/swipe/.rollback/
+
+Never automatically prune Docker images or build caches.
+Failed candidate images may remain. Check storage before builds.
+
+### Networking and upload configuration
+
+Existing Cloudflare Tunnel endpoint:
+https://swipe.z11017245.uk
+
+Direct Caddy endpoint:
+https://swipe-direct.z11017245.uk
+
+Use the direct endpoint for large video uploads to bypass
+Cloudflare proxy request-size restrictions.
+
+Direct endpoint infrastructure:
+- Cloudflare DNS-only A record for swipe-direct.
+- Existing Caddy container: caddy-jellyfin.
+- Caddyfile: ~/caddy-jellyfin/Caddyfile.
+- Router forwards public TCP 443 to Ninja's mapped port 8443.
+- Caddy reverse proxy target: host.docker.internal:3300.
+- Swipe host port: 127.0.0.1:3300.
+- ACME TLS-ALPN challenge; HTTP challenge disabled.
+- Existing Jellyfin and Immich Caddy routes remain unchanged.
+- Direct endpoint uses a valid Let's Encrypt certificate.
+- Direct endpoint bypasses Cloudflare proxy security features.
+- Independent cellular-network testing was not recorded.
+
+Production upload limit:
+- MAX_ASSET_SIZE_MB=250 in production .env.
+- docker-compose.yml explicitly forwards MAX_ASSET_SIZE_MB
+  into the web container environment.
+- Changing .env alone is insufficient.
+- Preserve both settings during subsequent deployments.
+- Large upload success confirmed manually.
+- Peak memory consumption for maximum-size uploads unverified.
+
+### Thumbnail debugging lessons
+
+The original custom thumbnail implementation used video.currentTime
+and server-side FFmpeg seeking. It returned success but the stored
+thumbnail still showed the wrong frame.
+
+Database inspection confirmed one assetScreenshot attachment.
+Inspection of the actual stored PNG confirmed the incorrect frame.
+Gallery rendering was not the demonstrated cause.
+
+r32videocover1fix3 captures the displayed video frame using
+browser Canvas and reuses the authenticated image replacement
+operation. Selected-frame manual acceptance passed.
+
+Do not revert to timestamp-only extraction for Use current frame
+without demonstrating equivalent browser-visible frame accuracy.
+
+### Publishing
+
+Commit the exact locally validated source and update this handoff.
+Push from Ninja to swipe HEAD:refs/heads/swipe/cosmos.
+Fetch swipe and verify local and remote HEAD match.
+Do not recreate locally tested files through GitHub APIs.
+Do not automatically trigger GitHub Actions.
+Documentation-only handoff changes do not require rebuilding.
