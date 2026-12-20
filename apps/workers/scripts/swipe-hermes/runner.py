@@ -71,11 +71,21 @@ def quota():
     print(f'Account-wide remaining: weekly {w:g}%, session {h:g}% (reserves {weekly}%/{session}%)',flush=True)
     if not allowed(s,weekly,session): raise Deferred('quota-low')
 
-def managed_python():
-    rev=run(['git','rev-parse','HEAD'],cwd=ROOT).strip()
-    if not rev.startswith('750c82d8c6ea'): raise RuntimeError('Hermes revision changed; revalidate before dispatch')
+def managed_python(kind='vision'):
+    from compatibility import validate
+    try:
+        rev=run(['git','rev-parse','HEAD'],cwd=ROOT).strip()
+        if run(['git','status','--porcelain','--untracked-files=no'],cwd=ROOT).strip():
+            raise Deferred('hermes-tracked-changes')
+    except Deferred: raise
+    except Exception: raise Deferred('hermes-environment-unavailable') from None
     p=run(['python3','-I','-S','-B','-c','import sys; from pathlib import Path; root=Path.cwd(); sys.path.insert(0,str(root)); from pm.environments import project_python; print(project_python(root))'],cwd=ROOT).strip()
     if not Path(p).is_file() or not os.access(p,os.X_OK): raise RuntimeError('Hermes managed Python unavailable')
+    try:
+        validate(ROOT, p, rev, kind)
+        if run(['git','rev-parse','HEAD'],cwd=ROOT).strip()!=rev or run(['git','status','--porcelain','--untracked-files=no'],cwd=ROOT).strip():
+            raise RuntimeError('Hermes changed during validation')
+    except Exception: raise Deferred('hermes-'+kind+'-incompatible') from None
     return p
 
 def cli(*args,data=None):
@@ -128,7 +138,13 @@ def analyze(automatic=False):
     check_safe()
     if automatic:
         from source_research import dispatch
-        if dispatch(): return "source-researched"
+        try:
+            if dispatch(): return "source-researched"
+        except Deferred as exc:
+            if exc.code != 'hermes-research-incompatible': raise
+            inv = cli('inventory')
+            if not inv.get('activeEligible') or (not inv.get('manualEligible') and inv.get('automaticEnabled') is not True): raise
+            print('Source research incompatible; continuing image analysis', flush=True)
     inv=cli('inventory')
     if inv['activeOwners']>1: raise Deferred('multiple-owners')
     if inv['activeRunning']: raise Deferred('running-job-needs-inspection')

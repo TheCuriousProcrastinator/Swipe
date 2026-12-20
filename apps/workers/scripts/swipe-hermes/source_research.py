@@ -11,7 +11,7 @@ def dispatch():
     if runner.cli('source-pending') is not True:
         return False
     runner.check_safe()
-    python = runner.managed_python()
+    python = runner.managed_python('research')
     if runner.run(['git','status','--porcelain','--untracked-files=no'],cwd=runner.ROOT).strip():
         raise RuntimeError('Hermes tracked files changed')
     runner.quota()

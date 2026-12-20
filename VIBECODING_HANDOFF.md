@@ -401,3 +401,21 @@ Documentation-only handoff changes do not require rebuilding.
 - Rollback image: r35cleanview1.
 - No automatic GitHub Actions requested.
 - Next: address confirmed issues; alphabetical sorting deferred.
+
+## 2026-12-20 - r37aireliability1fix1
+
+- Branch: swipe/cosmos.
+- Base: 6fbc776fec43220dcda6a85cb567973daa7ae7fd.
+- Host-side AI compatibility update.
+- Replaced fixed Hermes revision restriction with runtime compatibility checks.
+- Installed Hermes revision: 364f6582025d4c9c85690e1030924699f175b02d.
+- All 1,422 automated tests, three Docker builds, type checks,
+  offline compatibility probes and migration validation passed locally.
+- Existing r36 production application container retained.
+- Live scheduler successfully resumed image analysis at 11:02:14 EST.
+- Manual UI verification confirmed description, keywords,
+  creative insight and recognized text.
+- Outstanding: standalone SSH preflight FileNotFoundError.
+- Original-source research live verification deferred.
+- Next: investigate standalone preflight and improve AI health reporting.
+- No automatic GitHub Actions requested.
