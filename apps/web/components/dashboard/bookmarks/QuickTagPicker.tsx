@@ -1,8 +1,7 @@
 "use client";
 
-import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useSession } from "@/lib/auth/client";
-import useBulkActionsStore from "@/lib/bulkActions";
 import { useClientConfig } from "@/lib/clientConfig";
 import { cn } from "@/lib/utils";
 import { useQueries, useQuery, useQueryClient } from "@tanstack/react-query";
@@ -13,7 +12,7 @@ import { useUpdateBookmarkTags } from "@karakeep/shared-react/hooks/bookmarks";
 import { useTRPC } from "@karakeep/shared-react/trpc";
 import type { ZBookmark } from "@karakeep/shared/types/bookmarks";
 import { normalizeTagName } from "@karakeep/shared/utils/tag";
-import { collectionTags, matchingTag, recentTags, tagCounts, tagTargets } from "./quickTags";
+import { matchingTag, tagCounts, tagTargets } from "./quickTags";
 import type { QuickTag } from "./quickTags";
 
 type Undo = { tag: QuickTag; ids: string[]; action: "add" | "remove" };
@@ -29,10 +28,7 @@ export default function QuickTagPicker({ bookmarkIds, onBusyChange }: {
   const owner = session?.user?.id;
   const demo = !!useClientConfig().demoMode;
   const [ids] = useState(() => [...new Set(bookmarkIds)]);
-  const visible = useBulkActionsStore(state => state.visibleBookmarks);
-  const collection = useBulkActionsStore(state => state.listContext);
   const [query,setQuery] = useState("");
-  const [recent,setRecent] = useState<string[]>([]);
   const [active,setActive] = useState(-1);
   const [busy,setBusy] = useState(false);
   const [status,setStatus] = useState("");
@@ -41,17 +37,6 @@ export default function QuickTagPicker({ bookmarkIds, onBusyChange }: {
   const lock = useRef(false);
   const input = useRef<HTMLInputElement>(null);
   const rowRefs = useRef(new Map<number,HTMLButtonElement>());
-  const recentKey = owner ? "swipe.quick-tags.recent." + owner : null;
-
-  useLayoutEffect(() => {
-    setRecent([]);
-    if (!recentKey) return;
-    try {
-      const value: unknown = JSON.parse(localStorage.getItem(recentKey) ?? "[]");
-      if (Array.isArray(value)) setRecent(value.filter((id): id is string => typeof id === "string").slice(0,12));
-    } catch { /* Storage is optional. */ }
-  }, [recentKey]);
-
   const detail = useQueries({ queries: ids.map(bookmarkId =>
     api.bookmarks.getBookmark.queryOptions({bookmarkId},{staleTime:15000})) });
   const confirmed = detail.map(result => result.data).filter((b): b is ZBookmark => !!b);
@@ -67,14 +52,6 @@ export default function QuickTagPicker({ bookmarkIds, onBusyChange }: {
   const usable = !!owner && !demo && ids.length > 0 && targets.length === ids.length &&
     targets.every(b => b.userId === owner) && !detail.some(r => r.isError) && !catalog.isError && !!catalog.data;
   const { mutateAsync } = useUpdateBookmarkTags({ retry: false });
-
-  const remember = (id: string) => {
-    const next = recentTags(recent,id);
-    setRecent(next);
-    if (recentKey) {
-      try { localStorage.setItem(recentKey, JSON.stringify(next)); } catch { /* Optional. */ }
-    }
-  };
 
   async function change(tag: QuickTag, action: "add" | "remove", only?: string[]) {
     if (!usable || lock.current) return;
@@ -117,7 +94,6 @@ export default function QuickTagPicker({ bookmarkIds, onBusyChange }: {
         } catch { failed++; }
       }
       if (succeeded.length) {
-        if (action === "add") remember(resolved.id);
         setUndo({tag:resolved,ids:succeeded,action:action === "add" ? "remove" : "add"});
       }
       if (!succeeded.length) setUndo(null);
@@ -146,27 +122,18 @@ export default function QuickTagPicker({ bookmarkIds, onBusyChange }: {
 
   const attached = [...new Map(targets.flatMap(b => b.tags).map(t => [t.id,t])).values()];
   const used = new Set(attached.map(t => t.id));
-  const byId = new Map(tags.map(t => [t.id,t]));
-  const recentOptions = recent.flatMap(id => {
-    const tag=byId.get(id); return tag && !used.has(id) ? [tag] : [];
-  }).slice(0,5);
-  const excluded = new Set([...used,...recentOptions.map(t => t.id)]);
-  const contextOptions = collection ? collectionTags(visible.filter(b => b.userId === owner),excluded)
-    .flatMap(t => byId.get(t.id) ? [byId.get(t.id)!] : []).slice(0,5) : [];
-  const remaining = tags.filter(t => !excluded.has(t.id) && !contextOptions.some(c => c.id === t.id) && ((t.numBookmarksByAttachedType.human ?? 0)>0 || t.numBookmarks===0))
-    .sort((a,b)=>(b.numBookmarksByAttachedType.human ?? 0)-(a.numBookmarksByAttachedType.human ?? 0) || a.name.localeCompare(b.name)).slice(0,8);
+  const alphabetical = (a: QuickTag, b: QuickTag) => a.name.localeCompare(b.name, undefined, { sensitivity: "base" }) || a.name.localeCompare(b.name);
+  const remaining = tags.filter(t => !used.has(t.id) && ((t.numBookmarksByAttachedType.human ?? 0)>0 || t.numBookmarks===0)).sort(alphabetical);
   const normalized = normalizeTagName(query).trim();
   const searching = query.trim().length > 0;
   const exact = matchingTag(tags,normalized);
   const matches = tags.filter(t => t.name.toLowerCase().includes(normalized.toLowerCase()))
-    .sort((a,b)=>Number(b.id===exact?.id)-Number(a.id===exact?.id)).slice(0,30);
+    .sort((a,b)=>Number(b.id===exact?.id)-Number(a.id===exact?.id) || Number(b.name.toLowerCase().startsWith(normalized.toLowerCase()))-Number(a.name.toLowerCase().startsWith(normalized.toLowerCase())) || alphabetical(a,b));
   const groups: { label: string; options: Option[] }[] = searching
     ? [{label:"Matching tags",options:[...matches.map(tag => ({tag})),...(normalized && !matchingTag(tags,normalized) ? [{tag:{id:"",name:normalized},create:true}] : [])]}]
     : [
-      {label:"Applied",options:attached.filter(tag => ids.length > 1 || tagCounts(targets,tag).legacy > 0).map(tag => ({tag}))},
-      {label:"Recently used",options:recentOptions.map(tag => ({tag}))},
-      {label:"In this collection",options:contextOptions.map(tag => ({tag}))},
-      {label:"More tags",options:remaining.map(tag => ({tag}))},
+      {label:"Applied",options:attached.filter(tag => ids.length > 1 || tagCounts(targets,tag).legacy > 0).sort(alphabetical).map(tag => ({tag}))},
+      {label:"All other tags",options:remaining.map(tag => ({tag}))},
     ];
   const options = groups.flatMap(group => group.options);
   const index = active < 0 || !options.length ? -1 : Math.min(active,options.length-1);
@@ -201,10 +168,10 @@ export default function QuickTagPicker({ bookmarkIds, onBusyChange }: {
         {undo && <button type="button" disabled={busy || !usable} className="shrink-0 text-xs font-medium text-foreground underline" onClick={()=>void change(undo.tag,undo.action,undo.ids)}>Undo</button>}
       </div>
       {usable && ids.length===1 && attached.some(tag=>tag.attachedBy==="human") && <div className="flex flex-wrap gap-1">
-        {attached.filter(tag=>tag.attachedBy==="human").map(tag=><button type="button" key={tag.id} disabled={busy} title={"Remove "+tag.name} aria-label={"Remove "+tag.name} className="inline-flex max-w-full items-center gap-1 rounded-full bg-accent px-2 py-1 text-xs hover:bg-accent/70 transition-colors duration-[120ms] motion-reduce:transition-none" onClick={()=>void change(tag,"remove")}><span className="truncate">{tag.name}</span><X className="size-3 shrink-0"/></button>)}
+        {attached.filter(tag=>tag.attachedBy==="human").sort(alphabetical).map(tag=><button type="button" key={tag.id} disabled={busy} title={"Remove "+tag.name} aria-label={"Remove "+tag.name} className="inline-flex max-w-full items-center gap-1 rounded-full bg-accent px-2 py-1 text-xs hover:bg-accent/70 transition-colors duration-[120ms] motion-reduce:transition-none" onClick={()=>void change(tag,"remove")}><span className="truncate">{tag.name}</span><X className="size-3 shrink-0"/></button>)}
       </div>}
       {!usable ? <p className="text-sm text-muted-foreground">{detail.some(r=>r.isError) || catalog.isError ? "Could not load tags. Close and reopen." : demo || (owner && targets.some(b=>b.userId!==owner)) ? "Tags are read-only." : "Loading tags…"}</p> :
-        <div className="max-h-[45dvh] space-y-2 overflow-y-auto overscroll-contain">
+        <div className="max-h-[45dvh] space-y-2 overflow-y-auto overscroll-contain [scrollbar-width:thin] [scrollbar-gutter:stable]">
           {groups.filter(g=>g.options.length).map(group => (
             <section key={group.label}>
               <p className="px-1 py-1 text-xs text-muted-foreground">{group.label}</p>

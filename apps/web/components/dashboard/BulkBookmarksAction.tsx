@@ -23,7 +23,7 @@ import { BookmarkTypes } from "@karakeep/shared/types/bookmarks";
 import {
   CheckCheck,
   Download,
-  Hash,
+  Tag,
   Link,
   List,
   ListMinus,
@@ -254,7 +254,7 @@ export default function BulkBookmarksAction() {
     },
     {
       name: t("actions.edit_tags"),
-      icon: <Hash size={18} className="size-[18px]" />,
+      icon: <Tag size={18} className="size-[18px]" />,
       action: () => setBulkTagModalOpen(true),
       isPending: false,
       hidden: !isBulkEditEnabled,

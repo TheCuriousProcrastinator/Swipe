@@ -369,3 +369,19 @@ Fetch swipe and verify local and remote HEAD match.
 Do not recreate locally tested files through GitHub APIs.
 Do not automatically trigger GitHub Actions.
 Documentation-only handoff changes do not require rebuilding.
+
+## 2026-12-20 - r34tagscroll1
+
+- Branch: swipe/cosmos.
+- Active deployment: r34tagscroll1.
+- Bulk tag toolbar uses outlined tag icon.
+- Removed recent and collection-specific tag suggestions.
+- Alphabetical tag catalog with scrolling and unlimited search results.
+- Local Docker builds, 1,419 automated tests, type checks,
+  migration integrity and deployment verification passed.
+- Rollback: r33tagicon1.
+- Manual tag-picker verification not recorded.
+- Temporary video drag-and-drop issue resolved without code changes;
+  root cause unconfirmed.
+- Next: monitor tagging and native video upload behavior.
+- No automatic GitHub Actions requested.
