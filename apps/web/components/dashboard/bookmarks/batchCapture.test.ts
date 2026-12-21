@@ -9,7 +9,7 @@ function makeOperations() {
       contentType: "image/png",
       size: 100,
     })),
-    create: vi.fn(async () => "bookmark-1"),
+    create: vi.fn(async (): Promise<{id:string; alreadyExists?:boolean}> => ({id:"bookmark-1"})),
     recover: vi.fn(async (): Promise<string | undefined> => undefined),
     tags: vi.fn(async () => {}),
     collect: vi.fn(async () => {}),
@@ -17,6 +17,46 @@ function makeOperations() {
 }
 
 describe("batch capture", () => {
+  it("preserves exact duplicate outcome across collection retry", async () => {
+    const ops = makeOperations();
+    ops.create.mockResolvedValueOnce({id:"original", alreadyExists:true});
+    ops.collect.mockRejectedValueOnce(new Error("retry"));
+    const failed = await saveBatchItem(newBatchCheckpoint(), ops, () => {});
+    const saved = await saveBatchItem(failed, ops, () => {});
+    expect(saved).toMatchObject({status:"saved", duplicate:true, bookmarkId:"original"});
+    expect(ops.create).toHaveBeenCalledTimes(1);
+    expect(ops.collect).toHaveBeenCalledWith("original");
+  });
+  it("reuses an existing piece without creating another", async () => {
+    const ops = {...makeOperations(), beforeCreate: async () => ({bookmarkId:"existing"})};
+    const result=await saveBatchItem(newBatchCheckpoint(),ops,()=>{});
+    expect(result.status).toBe("saved");
+    expect(result.duplicate).toBe(true);
+    expect(ops.create).not.toHaveBeenCalled();
+    expect(ops.collect).toHaveBeenCalledWith("existing");
+  });
+  it("does not retry a cancelled comparison", async () => {
+    const ops = {...makeOperations(), beforeCreate: async () => ({cancel:true as const})};
+    const result=await saveBatchItem(newBatchCheckpoint(),ops,()=>{});
+    expect(result.status).toBe("cancelled");
+    await saveBatchItem(result,ops,()=>{});
+    expect(ops.create).not.toHaveBeenCalled();
+    expect(ops.collect).not.toHaveBeenCalled();
+    expect(ops.upload).toHaveBeenCalledTimes(1);
+  });
+  it("retries failed preflight without repeating upload or marking creation uncertain", async () => {
+    const ops = { ...makeOperations(), beforeCreate: vi.fn(async () => {}) };
+    ops.beforeCreate.mockRejectedValueOnce(new Error("Preflight failed"));
+    const failed = await saveBatchItem(newBatchCheckpoint(), ops, () => {});
+    expect(failed.status).toBe("failed");
+    expect(failed.createUncertain).toBe(false);
+    expect(ops.create).not.toHaveBeenCalled();
+    const result = await saveBatchItem(failed, ops, () => {});
+    expect(result.status).toBe("saved");
+    expect(ops.upload).toHaveBeenCalledTimes(1);
+    expect(ops.beforeCreate).toHaveBeenCalledTimes(2);
+    expect(ops.create).toHaveBeenCalledTimes(1);
+  });
   it("saves each successful item only once", async () => {
     const ops = makeOperations();
     const result = await saveBatchItem(

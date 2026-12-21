@@ -60,16 +60,19 @@ export default function BatchCapturePanel({
   const inputRef = useRef<HTMLInputElement>(null);
 
   const total = batch.items.length;
-  const saved = batch.items.filter((item) => item.status === "saved").length;
+  const saved = batch.items.filter((item) => item.status === "saved" && !item.duplicate).length;
+  const duplicates = batch.items.filter(item=>item.status === "saved" && item.duplicate).length;
   const failed = batch.items.filter(
     (item) => item.status === "failed" || item.status === "uncertain",
   ).length;
 
   const totalBytes = batch.items.reduce((sum, item) => sum + item.file.size, 0);
   const uploadedBytes = batch.items.reduce((sum, item) => sum + item.file.size * (item.upload || item.status === "saved" ? 1 : batch.progress[item.id] ?? 0), 0);
-  const complete = total > 0 && saved === total;
+  const complete = total > 0 && batch.items.every(item => item.status === "saved" || item.status === "cancelled");
 
   return (
+    <>
+    {batch.duplicateDialog}
     <div className="space-y-4">
       <input
         ref={inputRef}
@@ -152,8 +155,8 @@ export default function BatchCapturePanel({
                 )}
                 {item.status !== "queued" && (
                   <p className="text-xs font-medium">
-                    {item.status === "saved" ? "Saved" :
-                      batch.cancelledIds.includes(item.id) ? "Cancelled" :
+                    {item.status === "saved" ? (item.duplicate ? "Duplicate skipped" : "Added") :
+                      (item.status === "cancelled" || batch.cancelledIds.includes(item.id)) ? "Cancelled" :
                       item.status === "saving" ? "Saving..." :
                       item.status === "uncertain" ? "Check required" :
                       "Failed"}
@@ -211,7 +214,7 @@ export default function BatchCapturePanel({
           {batch.started && (
             <div className="space-y-2" aria-live="polite">
               <p className="text-sm">
-                {saved} of {total} saved
+                {saved} added{duplicates > 0 && ` · ${duplicates} duplicates skipped`}
                 {failed > 0 && ` · ${failed} need attention`}
               </p>
               <progress
@@ -244,5 +247,6 @@ export default function BatchCapturePanel({
         </>
       )}
     </div>
+    </>
   );
 }

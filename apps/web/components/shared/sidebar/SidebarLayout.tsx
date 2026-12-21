@@ -39,7 +39,7 @@ export default function SidebarLayout({
             <Separator />
           </div>
           {modal}
-          <div className="min-h-30 w-full px-4 py-5 sm:px-6 xl:px-8">
+          <div className="min-h-30 w-full px-4 py-5 sm:flex sm:min-h-full sm:flex-col sm:px-6 xl:px-8">
             <ErrorBoundary fallback={<ErrorFallback />}>
               <Suspense fallback={<LoadingSpinner />}>{children}</Suspense>
             </ErrorBoundary>

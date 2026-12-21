@@ -61,6 +61,13 @@ describe("getBookmarkDisplayTitle", () => {
   const withContent = (content: unknown, title: string | null = null) =>
     ({ title, content }) as unknown as ZBookmark;
 
+  it("uses the original video filename unless a custom title is set", () => {
+    const video = { type: BookmarkTypes.ASSET, assetType: "video", fileName: "insta 1.mp4" };
+    expect(getBookmarkDisplayTitle(withContent(video))).toBe("insta 1.mp4");
+    expect(getBookmarkDisplayTitle(withContent(video, "  "))).toBe("insta 1.mp4");
+    expect(getBookmarkDisplayTitle(withContent(video, "My reel"))).toBe("My reel");
+  });
+
   it("prefers the bookmark's own title", () => {
     expect(
       getBookmarkDisplayTitle(

@@ -1,3 +1,6 @@
+import { findSwipeVisualDuplicates } from "../lib/swipeVisualDuplicates";
+import * as fs from "node:fs/promises";
+import * as path from "node:path";
 import { eq } from "drizzle-orm";
 import {
   afterEach,
@@ -10,6 +13,8 @@ import {
 } from "vitest";
 
 import {
+  assets,
+  AssetTypes,
   bookmarkAssets,
   bookmarkLinks,
   bookmarks,
@@ -62,6 +67,61 @@ vi.mock("@karakeep/shared-server", async (original) => {
 beforeEach<CustomTestContext>(defaultBeforeEach(true));
 
 describe("Bookmark Routes", () => {
+  test<CustomTestContext>("visual duplicate candidates are owner scoped and do not merge pieces", async ({apiCallers, db}) => {
+    const [owner, other] = apiCallers;
+    const add = async (api: APICallerType, id: string, visual: string) => {
+      const {id: userId} = await api.users.whoami();
+      await db.insert(assets).values({id, userId, assetType: AssetTypes.UNKNOWN, contentType: "image/png", size: 100, swipeVisualHash: visual});
+      return api.bookmarks.createBookmark({type: BookmarkTypes.ASSET, assetType: "image", assetId: id});
+    };
+    const match = await add(owner, "visual-match", "aaaaaaaaaaaaaaab");
+    await add(owner, "visual-distant", "5555555555555555");
+    await add(other, "visual-private", "aaaaaaaaaaaaaaaa");
+    const userId = (await owner.users.whoami()).id;
+    await db.insert(assets).values({id: "visual-query", userId, assetType: AssetTypes.UNKNOWN, contentType: "image/png", size: 100, swipeVisualHash: "aaaaaaaaaaaaaaaa"});
+    expect(findSwipeVisualDuplicates(db, userId, "visual-query")).toEqual([{bookmarkId: match.id, distance: 1}]);
+    expect(findSwipeVisualDuplicates(db, (await other.users.whoami()).id, "visual-query")).toEqual([]);
+    const saved = await owner.bookmarks.createBookmark({type: BookmarkTypes.ASSET, assetType: "image", assetId: "visual-query"});
+    expect(saved.id).not.toBe(match.id);
+  });
+  test<CustomTestContext>("exact asset duplicates preserve original metadata and isolate owners", async ({apiCallers, db}) => {
+    const [owner, other] = apiCallers;
+    const upload = async (api: APICallerType, id: string, hash: string) => {
+      const {id: userId} = await api.users.whoami();
+      await db.insert(assets).values({id, userId, assetType: AssetTypes.UNKNOWN, contentType: "image/png", size: 100, swipeSha256: hash});
+      return {type: BookmarkTypes.ASSET as const, assetType: "image" as const, assetId: id, fileName: id + ".png"};
+    };
+    const hash = "a".repeat(64);
+    const first = await owner.bookmarks.createBookmark({...await upload(owner, "duplicate-first", hash), note: "Keep original"});
+    const duplicateInput = await upload(owner, "duplicate-second", hash);
+    const userId = (await owner.users.whoami()).id;
+    const duplicateDir = path.join(serverConfig.assetsDir, userId, "duplicate-second");
+    await fs.mkdir(duplicateDir, {recursive: true});
+    await fs.writeFile(path.join(duplicateDir, "asset.bin"), "duplicate fixture");
+    const second = await owner.bookmarks.createBookmark({...duplicateInput, note: "Do not overwrite"});
+    expect(second.id).toBe(first.id);
+    expect(second.alreadyExists).toBe(true);
+    expect(second.note).toBe("Keep original");
+    expect(await db.query.assets.findFirst({where: eq(assets.id, "duplicate-second")})).toBeUndefined();
+    expect(await db.query.assets.findFirst({where: eq(assets.id, "duplicate-first")})).toBeDefined();
+    await expect(fs.access(path.join(duplicateDir, "asset.bin"))).rejects.toMatchObject({code: "ENOENT"});
+    const retry = await owner.bookmarks.createBookmark({type: BookmarkTypes.ASSET, assetType: "image", assetId: "duplicate-first"});
+    expect(retry.id).toBe(first.id);
+    expect(await db.query.assets.findFirst({where: eq(assets.id, "duplicate-first")})).toBeDefined();
+    const distinct = await owner.bookmarks.createBookmark(await upload(owner, "duplicate-distinct", "b".repeat(64)));
+    expect(distinct.id).not.toBe(first.id);
+    const isolated = await other.bookmarks.createBookmark(await upload(other, "duplicate-other", hash));
+    expect(isolated.id).not.toBe(first.id);
+  });
+  test<CustomTestContext>("concurrent identical uploads create one piece", async ({apiCallers, db}) => {
+    const api = apiCallers[0];
+    const {id: userId} = await api.users.whoami();
+    const ids = ["duplicate-race-a", "duplicate-race-b"];
+    await db.insert(assets).values(ids.map(id => ({id, userId, assetType: AssetTypes.UNKNOWN, contentType: "image/png", size: 100, swipeSha256: "c".repeat(64)})));
+    const results = await Promise.all(ids.map(assetId => api.bookmarks.createBookmark({type: BookmarkTypes.ASSET, assetType: "image", assetId})));
+    expect(results[0].id).toBe(results[1].id);
+    expect(results.filter(r => r.alreadyExists)).toHaveLength(1);
+  });
   test<CustomTestContext>("untagged active gallery and count agree, exclude other owners and legacy AI tags", async ({ apiCallers, db }) => {
     const [owner, other] = apiCallers;
     const create = (api: APICallerType, text: string, archived = false) => api.bookmarks.createBookmark({ type: BookmarkTypes.TEXT, text, archived });

@@ -35,7 +35,11 @@ export default async function Bookmarks({
   });
 
   return (
-    <div className="flex flex-col gap-4">
+    <UpdatableBookmarksGrid
+      query={query}
+      bookmarks={bookmarks}
+      showEditorCard={showEditorCard}
+      header={<>
       {headerIncludesActions ? header : (
         <ContextualHeader>
           <div className="flex min-h-10 flex-wrap items-center justify-end gap-x-3 gap-y-2">
@@ -45,11 +49,7 @@ export default async function Bookmarks({
         </ContextualHeader>
       )}
       {showDivider && <Separator />}
-      <UpdatableBookmarksGrid
-        query={query}
-        bookmarks={bookmarks}
-        showEditorCard={showEditorCard}
-      />
-    </div>
+      </>}
+    />
   );
 }

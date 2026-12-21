@@ -444,3 +444,27 @@ Documentation-only handoff changes do not require rebuilding.
 - Next: fix search navigation, then responsive inspector resizing
   and AI scheduler health reporting.
 - No automatic GitHub Actions requested.
+
+
+## 2026-12-20 - r42duplicate6
+
+- Branch: swipe/cosmos
+- Application version: 0.36.0
+- Active deployment: r42duplicate6
+- Rollback image: r42duplicate5
+- Added global exact asset deduplication, historical
+  fingerprinting and perceptual image comparison.
+- Added upload result reporting, cancellation,
+  byte-level progress and filename presentation fixes.
+- Expanded file drop zone across main gallery content.
+- Database snapshot comparison confirmed duplicate
+  uploads preserve existing collection memberships,
+  without creating additional Pieces or saved assets.
+- All three Docker builds passed.
+- 1401 application tests and 42 Hermes tests passed.
+- Typechecks, migration idempotency, database integrity,
+  semantic smoke tests and deployment verification passed.
+- Manual full-content drop-zone testing pending.
+- Historical unassociated video assets remain deferred.
+- Next: verify drag-and-drop UX and monitor regressions.
+- No automatic GitHub Actions requested.

@@ -4,9 +4,10 @@ export interface BatchCheckpoint {
   upload: ZUploadResponse | null;
   bookmarkId: string | null;
   createUncertain: boolean;
+  duplicate: boolean;
   tagsDone: boolean;
   collectionDone: boolean;
-  status: "queued" | "saving" | "saved" | "failed" | "uncertain";
+  status: "queued" | "saving" | "saved" | "failed" | "uncertain" | "cancelled";
   error: string | null;
 }
 
@@ -15,6 +16,7 @@ export function newBatchCheckpoint(): BatchCheckpoint {
     upload: null,
     bookmarkId: null,
     createUncertain: false,
+    duplicate: false,
     tagsDone: false,
     collectionDone: false,
     status: "queued",
@@ -24,7 +26,8 @@ export function newBatchCheckpoint(): BatchCheckpoint {
 
 interface BatchOperations {
   upload: () => Promise<ZUploadResponse>;
-  create: (upload: ZUploadResponse) => Promise<string>;
+  beforeCreate?: (upload: ZUploadResponse) => Promise<void | { bookmarkId: string } | { cancel: true }>;
+  create: (upload: ZUploadResponse) => Promise<{ id: string; alreadyExists?: boolean }>;
   recover: (upload: ZUploadResponse) => Promise<string | undefined>;
   tags: (bookmarkId: string) => Promise<void>;
   collect: (bookmarkId: string) => Promise<void>;
@@ -35,7 +38,7 @@ export async function saveBatchItem<T extends BatchCheckpoint>(
   operations: BatchOperations,
   publish: (item: T) => void,
 ): Promise<T> {
-  if (item.status === "saved") return item;
+  if (item.status === "saved" || item.status === "cancelled") return item;
 
   let state: T = { ...item };
 
@@ -65,12 +68,21 @@ export async function saveBatchItem<T extends BatchCheckpoint>(
           createUncertain: false,
         });
       } else {
+        const decision = await operations.beforeCreate?.(upload);
+        if (decision && "cancel" in decision) {
+          update({ status: "cancelled", error: null });
+          return state;
+        }
+        if (decision && "bookmarkId" in decision) {
+          update({ bookmarkId: decision.bookmarkId, duplicate: true });
+        } else {
         try {
-          const bookmarkId = await operations.create(upload);
-          update({ bookmarkId });
+          const result = await operations.create(upload);
+          update({ bookmarkId: result.id, duplicate: !!result.alreadyExists });
         } catch (error) {
           update({ createUncertain: true });
           throw error;
+        }
         }
       }
     }

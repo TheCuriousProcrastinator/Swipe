@@ -1,5 +1,5 @@
 import { experimental_trpcMiddleware, TRPCError } from "@trpc/server";
-import { and, eq, gt, gte, inArray, lt, or } from "drizzle-orm";
+import { and, eq, gt, gte, inArray, isNull, lt, or } from "drizzle-orm";
 import { z } from "zod";
 
 import {
@@ -28,6 +28,7 @@ import {
   QuotaService,
   SUPPORTED_BOOKMARK_ASSET_TYPES,
   readAsset,
+  deleteAsset,
   triggerSearchReindex,
   VideoWorkerQueue,
 } from "@karakeep/shared-server";
@@ -338,9 +339,11 @@ export const bookmarksAppRouter = router({
         await Asset.ensureOwnership(ctx, input.precrawledArchiveId);
       }
       let fontInfo: ReturnType<typeof readFontMetadata> | null = null;
+      let assetHash: string | null = null;
       if (input.type === BookmarkTypes.ASSET) {
         const uploadedAsset = await Asset.fromId(ctx, input.assetId);
         uploadedAsset.ensureOwnership();
+        assetHash = uploadedAsset.asset.swipeSha256;
         if (
           !uploadedAsset.asset.contentType ||
           !SUPPORTED_BOOKMARK_ASSET_TYPES.has(uploadedAsset.asset.contentType)
@@ -371,6 +374,28 @@ export const bookmarksAppRouter = router({
 
       const bookmark = await ctx.db.transaction(
         (tx) => {
+          // The immediate transaction serializes lookup and creation.
+          if (input.type === BookmarkTypes.ASSET && assetHash) {
+            const existing = tx.select({ id: bookmarks.id })
+              .from(bookmarks)
+              .innerJoin(bookmarkAssets, eq(bookmarkAssets.id, bookmarks.id))
+              .innerJoin(assets, eq(assets.id, bookmarkAssets.assetId))
+              .where(and(eq(bookmarks.userId, ctx.user.id), eq(assets.userId, ctx.user.id),
+                eq(assets.swipeSha256, assetHash), eq(bookmarkAssets.assetType, input.assetType)))
+              .orderBy(bookmarks.id).get();
+            if (existing) {
+              // Claim only an unattached upload. Never remove the canonical asset.
+              const removed = tx.delete(assets).where(and(
+                eq(assets.id, input.assetId), eq(assets.userId, ctx.user.id),
+                eq(assets.assetType, AssetTypes.UNKNOWN), isNull(assets.bookmarkId),
+              )).returning({id: assets.id}).all();
+              return { duplicateId: existing.id, redundantAssetId: removed[0]?.id } as const;
+            }
+          }
+          if (input.type === BookmarkTypes.ASSET && !tx.select({id: assets.id}).from(assets)
+            .where(and(eq(assets.id, input.assetId), eq(assets.userId, ctx.user.id))).get()) {
+            throw new TRPCError({code: "NOT_FOUND", message: "Upload no longer exists"});
+          }
           // Check user quota
           const quotaResult = QuotaService.canCreateBookmarkInTransaction(
             tx,
@@ -511,6 +536,13 @@ export const bookmarksAppRouter = router({
         },
       );
 
+      if (bookmark.duplicateId !== undefined) {
+        if (bookmark.redundantAssetId) {
+          await deleteAsset({userId: ctx.user.id, assetId: bookmark.redundantAssetId})
+            .catch(() => logger.warn("Swipe redundant upload storage cleanup failed"));
+        }
+        return { ...(await Bookmark.fromId(ctx, bookmark.duplicateId, false)).asZBookmark(), alreadyExists: true };
+      }
       bookmarkCreationCounter.labels(input.source ?? "unknown").inc();
       addLogFields<"bookmark.create">({
         "bookmark.id": bookmark.id,

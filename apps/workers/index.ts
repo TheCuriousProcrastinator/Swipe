@@ -186,6 +186,8 @@ async function main() {
   await startQueue();
   const { runSocialArchives } = await import("./workers/swipe/socialArchiveWorker");
   const socialArchivePromise = runSocialArchives(exitAbortController.signal);
+  const { runAssetFingerprints } = await import("./workers/swipe/assetFingerprintWorker");
+  const fingerprintPromise = runAssetFingerprints(exitAbortController.signal);
 
   if (workers.some((w) => w.name === "feed")) {
     feedRefreshingWorker?.start();
@@ -209,6 +211,7 @@ async function main() {
       ...workers.map(({ worker }) => worker.run()),
       httpServer.serve(),
       socialArchivePromise,
+      fingerprintPromise,
       ...(importWorkerPromise ? [importWorkerPromise] : []),
     ]).catch((err: unknown) => {
       exitCode = 1;

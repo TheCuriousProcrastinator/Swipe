@@ -405,6 +405,8 @@ export const assets = sqliteTable(
     size: integer("size").notNull().default(0),
     contentType: text("contentType"),
     fileName: text("fileName"),
+    swipeSha256: text("swipeSha256"),
+    swipeVisualHash: text("swipeVisualHash"),
     bookmarkId: text("bookmarkId").references(() => bookmarks.id, {
       onDelete: "cascade",
     }),
@@ -415,6 +417,7 @@ export const assets = sqliteTable(
 
   (tb) => [
     index("assets_bookmarkId_idx").on(tb.bookmarkId),
+    index("assets_swipe_hash_idx").on(tb.userId, tb.swipeSha256),
     index("assets_assetType_idx").on(tb.assetType),
     // Serves the storage list sorted by size (with id as the tie-break) and
     // anything that filters by userId alone. assetType and bookmarkId make the

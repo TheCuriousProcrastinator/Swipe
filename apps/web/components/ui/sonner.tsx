@@ -7,6 +7,7 @@ import {
   OctagonX,
   TriangleAlert,
 } from "lucide-react";
+import { UploadResultsDialog } from "@/components/dashboard/bookmarks/UploadResultsDialog";
 import { useTheme } from "next-themes";
 import { Toaster as Sonner, toast } from "sonner";
 
@@ -16,6 +17,8 @@ const Toaster = ({ ...props }: ToasterProps) => {
   const { theme = "system" } = useTheme();
 
   return (
+    <>
+    <UploadResultsDialog />
     <Sonner
       theme={theme as ToasterProps["theme"]}
       // Sonner's phone layout makes up for its offset on the toasts rather than on
@@ -48,6 +51,7 @@ const Toaster = ({ ...props }: ToasterProps) => {
       }}
       {...props}
     />
+    </>
   );
 };
 

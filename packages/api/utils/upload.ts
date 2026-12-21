@@ -1,7 +1,8 @@
 import * as fs from "fs";
+import { createHash } from "node:crypto";
 import * as os from "os";
 import * as path from "path";
-import { Readable } from "stream";
+import { Readable, Transform } from "stream";
 import { pipeline } from "stream/promises";
 import { fileTypeFromBlob, supportedMimeTypes } from "file-type";
 import { bodyLimit } from "hono/body-limit";
@@ -9,6 +10,7 @@ import { bodyLimit } from "hono/body-limit";
 import { assets, AssetTypes } from "@karakeep/db/schema";
 import {
   newAssetId,
+  swipeImageFingerprint,
   QuotaService,
   saveAssetFromFile,
   StorageQuotaError,
@@ -115,10 +117,18 @@ export async function uploadAsset(
   try {
     const assetId = newAssetId();
     tempFilePath = path.join(os.tmpdir(), `karakeep-upload-${assetId}`);
+    const hash = createHash("sha256");
     await pipeline(
       webStreamToNode(data.stream()),
+      new Transform({ transform(chunk, _encoding, callback) {
+        hash.update(chunk);
+        callback(null, chunk);
+      } }),
       fs.createWriteStream(tempFilePath),
     );
+    const swipeSha256 = hash.digest("hex");
+    const swipeVisualHash = contentType.startsWith("image/") && data.size <= 20 * 1024 * 1024
+      ? await swipeImageFingerprint(Buffer.from(await data.arrayBuffer())) : null;
     const [assetDb] = await db
       .insert(assets)
       .values({
@@ -131,6 +141,8 @@ export async function uploadAsset(
         contentType,
         size: data.size,
         fileName,
+        swipeSha256,
+        swipeVisualHash: swipeVisualHash ?? "",
       })
       .returning();
 

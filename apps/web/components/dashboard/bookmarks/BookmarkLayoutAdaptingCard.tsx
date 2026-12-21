@@ -557,7 +557,11 @@ function ListView({
     contain: "bg-muted object-contain",
   });
   const note = showNotes ? bookmark.note?.trim() : undefined;
-  const hasTitleLink = showTitle && !!title;
+  // Video names identify otherwise similar thumbnails in list view.
+  const hasTitleLink = !!title && (showTitle || (
+    bookmark.content.type === BookmarkTypes.ASSET &&
+    bookmark.content.assetType === "video"
+  ));
   const excerpt =
     !contentOwnHeader && bookmark.content.type === BookmarkTypes.LINK
       ? bookmark.content.description?.trim()
@@ -592,7 +596,7 @@ function ListView({
             CARD_TAG_ROW_PARENT_CLASS,
           )}
         >
-          {showTitle && title && (
+          {hasTitleLink && title && (
             <div className={cn(CARD_TITLE_CLASS, "sm:line-clamp-2")}>
               {title}
             </div>

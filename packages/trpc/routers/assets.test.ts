@@ -10,6 +10,21 @@ import { defaultBeforeEach } from "../testUtils";
 beforeEach<CustomTestContext>(defaultBeforeEach(true));
 
 describe("Asset Routes", () => {
+  test<CustomTestContext>("visual upload preflight is owner scoped and non destructive", async ({ apiCallers, db }) => {
+    const owner = (await apiCallers[0].users.whoami()).id;
+    const other = (await apiCallers[1].users.whoami()).id;
+    await db.insert(assets).values([
+      { id: "visual-source", userId: owner, assetType: AssetTypes.UNKNOWN, size: 10, contentType: "image/png", swipeVisualHash: "0123456789abcdef" },
+      { id: "visual-existing", userId: owner, assetType: AssetTypes.UNKNOWN, size: 10, contentType: "image/png", swipeVisualHash: "0123456789abcdee" },
+      { id: "visual-other", userId: other, assetType: AssetTypes.UNKNOWN, size: 10, contentType: "image/png", swipeVisualHash: "0123456789abcdef" },
+    ]);
+    const existing = await apiCallers[0].bookmarks.createBookmark({ type: BookmarkTypes.ASSET, assetType: "image", assetId: "visual-existing" });
+    await apiCallers[1].bookmarks.createBookmark({ type: BookmarkTypes.ASSET, assetType: "image", assetId: "visual-other" });
+    expect(await apiCallers[0].assets.visualDuplicateCandidates({assetId: "visual-source"})).toEqual([{bookmarkId: existing.id, distance: 1, assetId: "visual-existing"}]);
+    await expect(apiCallers[1].assets.visualDuplicateCandidates({assetId: "visual-source"})).rejects.toThrow();
+    expect(await apiCallers[0].assets.visualDuplicateCandidates({assetId: "visual-existing"})).toEqual([]);
+    expect(await db.query.assets.findFirst({where: eq(assets.id, "visual-source")})).toBeDefined();
+  });
   test<CustomTestContext>("list assets", async ({ apiCallers, db }) => {
     const api = apiCallers[0].assets;
     const userId = await apiCallers[0].users.whoami().then((u) => u.id);

@@ -22,11 +22,13 @@ export default function UpdatableBookmarksGrid({
   query,
   bookmarks: initialBookmarks,
   showEditorCard = false,
+  header,
 }: {
   query: Omit<ZGetBookmarksRequest, "sortOrder" | "includeContent">; // Sort order comes from user local settings
   bookmarks: ZGetBookmarksResponse;
   showEditorCard?: boolean;
   itemsPerPage?: number;
+  header?: React.ReactNode;
 }) {
   const api = useTRPC();
   const { showNewItemCard } = useBookmarkDisplaySettings();
@@ -76,6 +78,8 @@ export default function UpdatableBookmarksGrid({
   }, [sortOrder, refetch]);
 
   const grid = (
+    <div className="flex flex-1 flex-col gap-4">
+    {header}
     <BookmarksGrid
       bookmarks={data.pages.flatMap((b) => b.bookmarks)}
       hasNextPage={hasNextPage}
@@ -83,6 +87,7 @@ export default function UpdatableBookmarksGrid({
       isFetchingNextPage={isFetchingNextPage}
       showEditorCard={showEditorCard && showNewItemCard}
     />
+    </div>
   );
 
   return (

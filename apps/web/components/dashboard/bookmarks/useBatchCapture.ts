@@ -18,6 +18,9 @@ import { BookmarkTypes } from "@karakeep/shared/types/bookmarks";
 import { captureAssetType, isFontFile, isNativeVideoFile, validFontSourceUrl } from "@karakeep/shared/swipe/fontTypes";
 import type { ZBookmarkTags } from "@karakeep/shared/types/tags";
 import { addBatchTag, removeBatchTag } from "./batchTags";
+import { useDuplicateComparison } from "./useDuplicateComparison";
+import { notifyUploadResults } from "./UploadResultsDialog";
+import type { UploadResult } from "./uploadResults";
 import { uploadWithProgress } from "./uploadProgress";
 
 import {
@@ -36,6 +39,7 @@ export interface CaptureItem extends BatchCheckpoint {
 
 export function useBatchCapture(enabled: boolean) {
   const api = useTRPC();
+  const comparison = useDuplicateComparison();
   const queryClient = useQueryClient();
   const grid = useBookmarkGridContext();
 
@@ -158,12 +162,13 @@ export function useBatchCapture(enabled: boolean) {
       ...(grid?.tagId ? [{ tagId: grid.tagId }] : []),
     ];
 
-    const pending = items.filter((item) => item.status !== "saved");
+    const pending = items.filter((item) => item.status !== "saved" && item.status !== "cancelled");
 
+    const results = new Map(items.map(item=>[item.id,item]));
     try {
       for (const item of pending) {
-        if (cancelled.current.has(item.id)) continue;
-        await saveBatchItem(
+        if (cancelled.current.has(item.id)) { const updated: CaptureItem = {...item,status:"cancelled"}; results.set(item.id,updated); setItems(current=>current.map(row=>row.id===item.id?updated:row)); continue; }
+        const result = await saveBatchItem(
           item,
           {
             upload: async () => {
@@ -179,6 +184,7 @@ export function useBatchCapture(enabled: boolean) {
               }
             },
 
+            beforeCreate: comparison.compare,
             create: async (upload) => {
               const result = await createBookmark({
                 ...upload,
@@ -190,7 +196,7 @@ export function useBatchCapture(enabled: boolean) {
                 favourited: grid?.favourited,
               });
 
-              return result.id;
+              return {id:result.id,alreadyExists:result.alreadyExists};
             },
 
             recover: async (upload) => {
@@ -238,7 +244,11 @@ export function useBatchCapture(enabled: boolean) {
               current.map((row) => row.id === updated.id ? updated : row),
             ),
         );
+        const final = cancelled.current.has(item.id) && !result.bookmarkId && !result.createUncertain && !result.upload ? {...result,status:"cancelled" as const,error:null} : result;
+        results.set(item.id,final);
+        setItems(current=>current.map(row=>row.id===item.id?final:row));
       }
+      notifyUploadResults(Array.from(results.values()).map((item):UploadResult=>({file:item.file,status:item.status==="saved"?(item.duplicate?"duplicate":"added"):item.status==="cancelled"?"cancelled":"failed",bookmarkId:item.bookmarkId??undefined,error:item.error??undefined})));
 
       await queryClient.invalidateQueries(
         api.bookmarks.getBookmarks.pathFilter(),
@@ -253,6 +263,7 @@ export function useBatchCapture(enabled: boolean) {
 
   return {
     items,
+    duplicateDialog: comparison.dialog,
     progress,
     cancelledIds,
     cancel,

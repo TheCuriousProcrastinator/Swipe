@@ -14,3 +14,5 @@ export * from "./sourceDiscoveryConfig";
 export * from "./sourceResearchStore";
 
 export * from "./swipeAllowance";
+
+export * from "./swipeImageFingerprint";
