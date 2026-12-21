@@ -25,6 +25,7 @@ import { READER_FONT_FAMILIES } from "@karakeep/shared/types/readers";
 import { getBookmarkDisplayTitle } from "@karakeep/shared/utils/bookmarkUtils";
 
 import ArticleTitleBlock, { useTitleScrolledAway } from "./ArticleTitleBlock";
+import { socialCapturePlatform } from "@karakeep/shared/swipe/socialCapture";
 import { contentRendererRegistry } from "./content-renderers";
 import { ICON_CONTROL_CLASS } from "./IconControl";
 import LinkViewMenu from "./LinkViewMenu";
@@ -120,10 +121,13 @@ export function useLinkSection(bookmark: ZBookmark) {
       defaultSection = "overview";
     }
   }
+  const social = bookmark.content.type === BookmarkTypes.LINK && !!socialCapturePlatform(bookmark.content.url);
+  if (social) defaultSection = availableRenderers[0]?.id ?? "overview";
   const [section, setSection] = useQueryState("section", {
     defaultValue: defaultSection,
   });
-  return { section, setSection, availableRenderers };
+  const effectiveSection = social && section !== "overview" && !availableRenderers.some(r => r.id === section) ? defaultSection : section;
+  return { section: effectiveSection, setSection, availableRenderers };
 }
 
 /** The views that show the page's title themselves. */

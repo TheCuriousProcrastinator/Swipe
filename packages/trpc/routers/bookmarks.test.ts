@@ -209,16 +209,16 @@ describe("Bookmark Routes", () => {
     await db.insert(swipeSocialArchives).values({bookmarkId:bookmark.id,url:"https://www.instagram.com/reel/Ab_c-123/",status:"archived",creator:"jane",caption:"Real\n\ncaption",updatedAt:new Date()});
     let detail=await api.getBookmark({bookmarkId:bookmark.id});
     expect(detail.title).toBe(pageTitle);
-    expect(getBookmarkDisplayTitle(detail)).toBe("Real caption");
+    expect(getBookmarkDisplayTitle(detail)).toBe("Reel by @jane");
     const list=await api.getBookmarks({});
-    expect(getBookmarkDisplayTitle(list.bookmarks.find(b=>b.id===bookmark.id)!)).toBe("Real caption");
+    expect(getBookmarkDisplayTitle(list.bookmarks.find(b=>b.id===bookmark.id)!)).toBe("Reel by @jane");
     await api.updateBookmark({bookmarkId:bookmark.id,title:"My custom title"});
     detail=await api.getBookmark({bookmarkId:bookmark.id});
     expect(getBookmarkDisplayTitle(detail)).toBe("My custom title");
     await db.update(bookmarkLinks).set({url:"https://www.instagram.com/p/another123/",title:"Instagram"}).where(eq(bookmarkLinks.id,bookmark.id));
     await api.updateBookmark({bookmarkId:bookmark.id,title:null});
     detail=await api.getBookmark({bookmarkId:bookmark.id});
-    expect(getBookmarkDisplayTitle(detail)).toBe("Instagram post");
+    expect(getBookmarkDisplayTitle(detail)).toBe("Post");
   });
 
   test<CustomTestContext>("creates and converts quotes without replacing notes or metadata", async ({ apiCallers, db }) => {

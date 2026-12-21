@@ -1,3 +1,4 @@
+import { instagramCaptureTitle } from "@karakeep/shared/swipe/socialCapture";
 import { and, asc, eq, gte, isNull, isNotNull, like, lt, or, sql } from "drizzle-orm";
 import { db, type DB } from "@karakeep/db";
 import { assets, AssetTypes, bookmarkLinks, bookmarks, swipeSocialArchives, swipeSocialCharges } from "@karakeep/db/schema";
@@ -26,7 +27,7 @@ export function claimSocialArchive(database: DB, config: Pick<SocialConfig,"owne
     const rows=tx.select({bookmarkId:bookmarks.id,url:bookmarkLinks.url,userId:bookmarks.userId,queuedUrl:swipeSocialArchives.url}).from(bookmarks)
       .innerJoin(bookmarkLinks,eq(bookmarkLinks.id,bookmarks.id))
       .leftJoin(swipeSocialArchives,eq(swipeSocialArchives.bookmarkId,bookmarks.id))
-      .where(and(eq(bookmarks.userId,config.owner),eq(bookmarks.archived,false),or(and(eq(bookmarks.source,"web"),gte(bookmarks.dbCreatedAt,new Date(config.enabledAfter*1000)),isNull(swipeSocialArchives.bookmarkId)),eq(swipeSocialArchives.status,"pending")),or(...["instagram.com","www.instagram.com"].flatMap(host=>["p","reel","reels","tv"].map(kind=>like(bookmarkLinks.url,`https://${host}/${kind}/%`))))))
+      .where(and(eq(bookmarks.userId,config.owner),eq(bookmarks.archived,false),or(and(eq(bookmarks.source,"web"),gte(bookmarks.dbCreatedAt,new Date(config.enabledAfter*1000)),isNull(swipeSocialArchives.bookmarkId)),eq(swipeSocialArchives.status,"pending")),or(...["instagram.com","www.instagram.com","instagr.am","www.instagr.am"].flatMap(host=>["p","reel","reels","tv"].flatMap(kind=>[like(bookmarkLinks.url,`https://${host}/${kind}/%`),like(bookmarkLinks.url,`https://${host}/%/${kind}/%`)])))))
       .orderBy(asc(bookmarks.dbCreatedAt),asc(bookmarks.id)).limit(50).all();
     // Mark malformed candidates as unavailable, rather than starving valid later items.
     for (const row of rows) {
@@ -102,6 +103,7 @@ async function processArchive(claim:Claim, config:SocialConfig, shutdown:AbortSi
       if(!row || instagramPostUrl(row.url)!==claim.url) throw new ArchiveError("Bookmark changed before storage");
       const changed=tx.update(swipeSocialArchives).set({status:complete?"archived":"partial",creator:plan.creator,caption:plan.caption,publishedAt:plan.publishedAt,media,updatedAt:new Date()}).where(and(eq(swipeSocialArchives.bookmarkId,claim.bookmarkId),eq(swipeSocialArchives.requestId,claim.requestId),eq(swipeSocialArchives.status,"running"))).run().changes;
       if(changed!==1) throw new ArchiveError("Archive request changed");
+      tx.update(bookmarkLinks).set({title:instagramCaptureTitle(claim.url,plan.creator, String(plan.type)), ...(plan.caption ? {description:plan.caption} : {}), ...(plan.creator ? {author:plan.creator} : {})}).where(eq(bookmarkLinks.id,claim.bookmarkId)).run();
       for(const [i,m] of media.entries()) tx.insert(assets).values({id:m.assetId,bookmarkId:claim.bookmarkId,userId:claim.userId,assetType:AssetTypes.USER_UPLOADED,contentType:m.mime,size:m.bytes,fileName:`instagram-${claim.url.split("/").at(-2)}-${i+1}.${verified[i].ext}`}).run();
       tx.update(swipeSocialCharges).set({settledMicros:billed,finishedAt:new Date()}).where(eq(swipeSocialCharges.id,claim.requestId)).run();
     },{behavior:"immediate"});

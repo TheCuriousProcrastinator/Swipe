@@ -2,8 +2,8 @@
 export function instagramPostUrl(input: string): string | null {
   try {
     const url = new URL(input);
-    if (url.protocol !== "https:" || !["instagram.com", "www.instagram.com"].includes(url.hostname) || url.username || url.password || url.port) return null;
-    const match = /^\/(p|reels?|tv)\/([A-Za-z0-9_-]{5,100})\/?$/.exec(url.pathname);
+    if (url.protocol !== "https:" || !["instagram.com", "www.instagram.com", "instagr.am", "www.instagr.am"].includes(url.hostname) || url.username || url.password || url.port) return null;
+    const match = /^\/(?:[A-Za-z0-9_.]{1,30}\/)?(p|reels?|tv)\/([A-Za-z0-9_-]{5,100})\/?$/.exec(url.pathname);
     return match ? `https://www.instagram.com/${match[1] === "reels" ? "reel" : match[1]}/${match[2]}/` : null;
   } catch { return null; }
 }

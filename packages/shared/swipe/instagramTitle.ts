@@ -1,4 +1,5 @@
 import { instagramPostUrl } from "./socialArchive";
+import { instagramCaptureTitle } from "./socialCapture";
 
 type InstagramArchive = { url: string; status: string; creator: string | null; caption: string | null };
 type InstagramLink = { url: string; title?: string | null; description?: string | null; author?: string | null };
@@ -16,14 +17,8 @@ export function instagramAutomaticTitle(link: InstagramLink, archive?: Instagram
   const valid = archive && instagramPostUrl(archive.url) === url && ["archived", "partial"].includes(archive.status) ? archive : null;
   const page = pageCaption(link.title ?? "");
   const desc = descriptionCaption(link.description ?? "");
-  const caption = [valid?.caption, desc?.[2], page?.[2]].map(v => flat(v ?? "")).find(Boolean);
-  if (caption) {
-    const chars = Array.from(caption);
-    return chars.length > 120 ? `${chars.slice(0, 120).join("").trimEnd()}…` : caption;
-  }
   const creator = username(valid?.creator) ?? username(desc?.[1]) ?? username(link.author) ?? username(page?.[1]);
-  const type = url.includes("/reel/") ? "reel" : url.includes("/tv/") ? "video" : "post";
-  return creator ? `Instagram ${type} by @${creator}` : `Instagram ${type}`;
+  return instagramCaptureTitle(link.url, creator, undefined, link.description);
 }
 
 /** A distinct custom title takes precedence; copied browser titles do not. */

@@ -1,3 +1,4 @@
+import { socialCapturePlatform, socialIdentity } from "@karakeep/shared/swipe/socialCapture";
 import { experimental_trpcMiddleware, TRPCError } from "@trpc/server";
 import { and, eq, gt, gte, inArray, isNull, lt, or } from "drizzle-orm";
 import { z } from "zod";
@@ -143,7 +144,12 @@ async function attemptToDedupLink(ctx: AuthedContext, url: string) {
     .where(and(eq(bookmarkLinks.url, url), eq(bookmarks.userId, ctx.user.id)));
 
   if (result.length == 0) {
-    return null;
+    const identity = socialIdentity(url);
+    if (!identity) return null;
+    const candidates = await ctx.db.select({ id: bookmarkLinks.id, url: bookmarkLinks.url }).from(bookmarkLinks).innerJoin(bookmarks, eq(bookmarks.id, bookmarkLinks.id)).where(eq(bookmarks.userId, ctx.user.id));
+    const match = candidates.find(candidate => socialIdentity(candidate.url) === identity);
+    if (!match) return null;
+    return (await Bookmark.fromId(ctx, match.id, false)).asZBookmark();
   }
   return (
     await Bookmark.fromId(ctx, result[0].id, /* includeContent: */ false)
@@ -903,12 +909,12 @@ export const bookmarksAppRouter = router({
     .mutation(async ({ input, ctx }) => {
       const link = await ctx.db.query.bookmarkLinks.findFirst({
         where: eq(bookmarkLinks.id, input.bookmarkId),
-        columns: { id: true },
+        columns: { id: true, url: true },
       });
-      if (!link) {
+      if (!link || socialCapturePlatform(link.url)) {
         throw new TRPCError({
           code: "BAD_REQUEST",
-          message: "Offline copies can only be preserved for link bookmarks",
+          message: "Offline page copies are not supported for this Piece",
         });
       }
       const payload = {

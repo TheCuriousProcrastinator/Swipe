@@ -1,3 +1,4 @@
+import { socialCapturePlatform } from "@karakeep/shared/swipe/socialCapture";
 import type { ComponentType, RefObject } from "react";
 import { Fragment, useRef, useState } from "react";
 import Link from "next/link";
@@ -128,6 +129,7 @@ export default function LinkViewMenu({
   const hasArchive =
     link.fullPageArchiveAssetId ?? link.precrawledArchiveAssetId;
 
+  const social = !!socialCapturePlatform(link.url);
   const views: ViewOption[] = [
     ...availableRenderers.map((renderer) => ({
       id: renderer.id,
@@ -174,8 +176,12 @@ export default function LinkViewMenu({
       available: !!link.videoAssetId,
     },
   ];
+  if (social) {
+    const allowed = new Set(["overview", ...availableRenderers.map(r => r.id)]);
+    for (let i = views.length - 1; i >= 0; i--) if (!allowed.has(views[i].id)) views.splice(i, 1);
+  }
 
-  const missingCopies = canMakeCopies
+  const missingCopies = canMakeCopies && !social
     ? [
         !link.pdfAssetId && {
           label: t("preview.saved_copies.no_pdf"),

@@ -47,6 +47,7 @@ import {
   IconTooltip,
 } from "./IconControl";
 
+import { socialCapturePlatform, isSocialPageAsset } from "@karakeep/shared/swipe/socialCapture";
 import { visiblePreviewAttachments } from "./previewPresentation";
 
 function attachmentName(
@@ -167,7 +168,9 @@ export default function AttachmentBox({
       : undefined;
 
   const attachments = visiblePreviewAttachments(
-    bookmark.assets,
+    bookmark.content.type === BookmarkTypes.LINK && socialCapturePlatform(bookmark.content.url)
+      ? bookmark.assets.filter(a => !isSocialPageAsset(a.assetType))
+      : bookmark.assets,
     primaryImageId,
   );
 

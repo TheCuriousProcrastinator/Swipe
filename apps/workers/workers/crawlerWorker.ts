@@ -78,6 +78,7 @@ import { localCrawler } from "./crawler/localCrawler";
 import { remoteCrawler } from "./crawler/remoteCrawler";
 import { fetchSwipeTweet } from "./crawler/swipeTweet";
 import { persistSwipeTweet } from "./crawler/swipeTweetCapture";
+import { socialCapturePlatform, instagramCaptureTitle } from "@karakeep/shared/swipe/socialCapture";
 import { tweetForUrl, tweetId } from "@karakeep/shared/swipe/tweet";
 import {
   bookmarkCrawlLatencyHistogram,
@@ -334,6 +335,44 @@ async function runCrawler(
 
   log.info(`Will crawl "${truncateUrl(url)}" for link with id "${bookmarkId}"`);
   await checkDomainRateLimit(ctx);
+
+  const socialPlatform = socialCapturePlatform(url);
+  if (socialPlatform) {
+    if (offlineCopiesOnly) return { status: "completed" };
+    // Metadata-only HTTP probe: never enter the browser capture, readability,
+    // PDF, screenshot, full-page archive or generic video download pipeline.
+    const probe = await crawler.getContentTypeAndMetadata(ctx);
+    const meta = await probe.metadata;
+    job.abortSignal.throwIfAborted();
+    const published = meta?.datePublished ? new Date(meta.datePublished) : null;
+    const image = meta?.image && !meta.image.startsWith("data:") ? meta.image : null;
+    await db.update(bookmarkLinks).set({
+      crawledAt: new Date(),
+      readerViewStatus: "unavailable",
+      ...(socialPlatform === "instagram" ? {
+        title: instagramCaptureTitle(url, meta?.author, undefined, meta?.description),
+      } : meta?.title ? { title: meta.title } : {}),
+      ...(meta?.description ? { description: meta.description } : {}),
+      ...(meta?.author ? { author: meta.author } : {}),
+      ...(meta?.publisher ? { publisher: meta.publisher } : {}),
+      ...(meta?.logo ? { favicon: meta.logo } : {}),
+      ...(image ? { imageUrl: image } : {}),
+      ...(published && !isNaN(published.getTime()) ? { datePublished: published } : {}),
+    }).where(eq(bookmarkLinks.id, bookmarkId));
+    if (!oldImageAssetId && image && serverConfig.crawler.downloadBannerImage) {
+      const banner = await downloadAndStoreBanner(ctx, image);
+      if (banner) {
+        try {
+          await db.insert(assets).values({ id: banner.assetId, bookmarkId, userId, assetType: AssetTypes.LINK_BANNER_IMAGE, contentType: banner.contentType, size: banner.size });
+        } catch (error) {
+          await silentDeleteAsset(userId, banner.assetId);
+          throw error;
+        }
+      }
+    }
+    await enqueuePostCrawlJobs(ctx, job, true);
+    return { status: "completed" };
+  }
 
   if (offlineCopiesOnly) {
     await storeOfflineCopies(ctx, {

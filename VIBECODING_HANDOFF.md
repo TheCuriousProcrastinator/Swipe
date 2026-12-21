@@ -468,3 +468,19 @@ Documentation-only handoff changes do not require rebuilding.
 - Historical unassociated video assets remain deferred.
 - Next: verify drag-and-drop UX and monitor regressions.
 - No automatic GitHub Actions requested.
+
+## 2026-12-21 - r43social4fix1
+
+- Branch: swipe/cosmos
+- Active deployment: r43social4fix1
+- Unified Instagram and YouTube social URL recognition.
+- Restricted unnecessary social page archival and reader views.
+- Corrected Instagram creator-based title resolution.
+- Updated regression expectations for the new naming convention.
+- Required local automated validation gated successful deployment.
+- Live deployment health and exact source hashes verified.
+- Manual Instagram title test PASS: Reel by @_kimekomi.
+- Thumbnail and description preserved.
+- Historical HTML and screenshot cleanup deferred.
+- Comprehensive social capture, storage, URL variants and custom-title manual validation remain outstanding.
+- No automatic GitHub Actions requested.

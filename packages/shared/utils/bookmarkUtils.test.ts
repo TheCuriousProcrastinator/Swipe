@@ -152,6 +152,12 @@ describe("getBookmarkDisplayTitle", () => {
     expect(getBookmarkDisplayTitle(withContent({...link, url: "https://x.com/i/status/123"}))).toBe(pageTitle);
   });
 
+  it("displays the creator for a recrawled Instagram reel with a copied browser title", () => {
+    const link = { type: BookmarkTypes.LINK, url: "https://www.instagram.com/_kimekomi/reel/Dg7NLBBotP9/", title: "Reel by @_kimekomi", description: "28K likes, 351 comments - _kimekomi on December 14, 2026: ”Хороше відео вийшло!”", instagramTitle: "Reel by @_kimekomi" };
+    expect(getBookmarkDisplayTitle(withContent(link, "(1) Instagram"))).toBe("Reel by @_kimekomi");
+    expect(getBookmarkDisplayTitle(withContent(link, "My inspiration"))).toBe("My inspiration");
+  });
+
   it("falls back on an asset's file name", () => {
     expect(
       getBookmarkDisplayTitle(
